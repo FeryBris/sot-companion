@@ -94,3 +94,19 @@ const WING_OF_ENCOUNTER: Record<number, string> = {
 export function wingOf(encounterId: number | null | undefined): string | null {
   return encounterId == null ? null : (WING_OF_ENCOUNTER[encounterId] ?? null);
 }
+
+/**
+ * Raids whose map has several zone names in the combat log (Hyjal Summit:
+ * "The Rootspire", "Hyjal Summit", "The Undergrove" - one map, 2981): one
+ * run per night, titled by the raid's name.
+ */
+const RAID_OF_MAP: Record<number, string> = {
+  2981: "Hyjal Summit",
+};
+
+/** The raid a map is, when its zone names differ from it. */
+export function raidOfMap(
+  instanceId: number | null | undefined,
+): string | null {
+  return instanceId == null ? null : (RAID_OF_MAP[instanceId] ?? null);
+}

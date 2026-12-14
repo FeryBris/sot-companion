@@ -281,22 +281,27 @@ impl FightTracker {
             "ZONE_CHANGE" => {
                 let fields = split_fields(rest);
                 let zone = fields.get(1).cloned();
+                let map = int(&fields, 0);
+                // One map, several zone names: a raid's sub-zones (Hyjal
+                // Summit: The Rootspire, The Undergrove - map 2981) are the
+                // same place, not leaving it.
+                let same_map = map.is_some() && map == self.instance_id;
                 // Leaving the instance mid-fight (release, hearth): no END will come.
-                let left = self.open.as_ref().is_some_and(|f| f.zone.is_some() && f.zone != zone);
+                let left = !same_map && self.open.as_ref().is_some_and(|f| f.zone.is_some() && f.zone != zone);
                 if left {
                     events.extend(self.close_incomplete());
                 }
                 if self.open.is_none() {
                     if let Some(place) = self.place.as_mut() {
-                        if place.zone.is_some() && zone.is_some() && place.zone != zone {
-                            place.outside_since.get_or_insert(at);
-                        } else if place.zone == zone {
+                        let place_map = map.is_some() && place.instance_id == map;
+                        if place_map || place.zone == zone {
                             place.outside_since = None;
+                        } else if place.zone.is_some() && zone.is_some() {
+                            place.outside_since.get_or_insert(at);
                         }
                     }
                 }
                 self.zone = zone;
-                let map = int(&fields, 0);
                 if map != self.instance_id {
                     self.instance_uid = None;
                 }

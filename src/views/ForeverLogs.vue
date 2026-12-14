@@ -4,7 +4,7 @@ import * as api from '../api'
 import { formatDayHeading, formatTime } from '../format'
 import { errorText, goTo } from '../store'
 import PageHelp from '../components/PageHelp.vue'
-import { wingOf } from '../dungeonWings'
+import { raidOfMap, wingOf } from '../dungeonWings'
 import type { ForeverEncounter, ForeverFight } from '../types'
 
 // Logs (owner, 2026-12-08): a compact card per run - one trip through a
@@ -123,7 +123,8 @@ const runs = computed<Run[]>(() => {
   for (const f of sorted) {
     const zone = f.zone ?? 'Unknown zone'
     // Lower and Upper Blackrock Spire share a zone name: a run per wing.
-    const title = wingOfFight(f) ?? zone
+    // A raid's sub-zones share a map: one run (Hyjal Summit).
+    const title = wingOfFight(f) ?? raidOfMap(instanceOf(f)) ?? zone
     const current = open.get(title)
     const copy = copyOf(f)
     const sameCopy = !current?.instanceUid || !copy || current.instanceUid === copy
@@ -167,7 +168,7 @@ const ongoing = computed<Run | null>(() => {
         now.value - r.endMs < RUN_GAP_MS,
     )
     if (same) return same
-    const named = fights.value.find((f) => instanceOf(f) === l.instanceId)?.zone
+    const named = raidOfMap(l.instanceId) ?? fights.value.find((f) => instanceOf(f) === l.instanceId)?.zone
     return {
       key: 'live',
       zone: named ?? 'Current instance',
