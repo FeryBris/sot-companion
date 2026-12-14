@@ -53,6 +53,9 @@ pub struct AppState {
     /// (e.g. the game folder changed again) and exit, instead of stacking
     /// up a second poller running against a stale path forever.
     pub combat_log_watch_epoch: std::sync::Arc<std::sync::atomic::AtomicU64>,
+    /// The website's answer to the last upload of inspected gear (who it
+    /// stored, kept or doesn't know), for the Sync page's Gear tab.
+    pub inspected_upload: std::sync::Mutex<Option<serde_json::Value>>,
 }
 
 impl Default for AppState {
@@ -78,6 +81,7 @@ impl Default for AppState {
             combat_log_recent: std::sync::Arc::new(std::sync::Mutex::new(Vec::new())),
             combat_log_raw_logs: std::sync::Arc::new(std::sync::Mutex::new(Vec::new())),
             combat_log_watch_epoch: std::sync::Arc::new(std::sync::atomic::AtomicU64::new(0)),
+            inspected_upload: std::sync::Mutex::new(None),
         }
     }
 }
@@ -790,6 +794,20 @@ fn read_characters(client: GameClient, game_path: &Path) -> Result<Vec<serde_jso
     }
 }
 
+/// The Sync page's Gear tab: the other guild members SoT saved the gear of
+/// by inspecting them (Forever), and the website's answer to their last
+/// upload (`{at, stored, kept, unknown}` or `{at, error}`), if any yet.
+#[tauri::command]
+pub fn get_inspected_gear(app: AppHandle, state: State<'_, AppState>) -> Result<serde_json::Value, String> {
+    let s = settings::load_settings(&app)?;
+    let members = match (s.active_client, s.game_path()) {
+        (GameClient::Forever, Some(game_path)) => crate::guild_sync::read_inspected_gear(Path::new(&game_path)),
+        _ => Vec::new(),
+    };
+    let last_upload = state.inspected_upload.lock().ok().and_then(|last| last.clone());
+    Ok(serde_json::json!({ "members": members, "lastUpload": last_upload }))
+}
+
 #[derive(serde::Serialize)]
 struct SyncCharactersPayload {
     characters: Vec<serde_json::Value>,
@@ -906,9 +924,24 @@ async fn sync_guild_data_to_web_inner(
                     .send()
                     .await
                     .map_err(|e| e.to_string())?;
-                crate::api_error::ensure_ok(resp, "uploading inspected gear").await.map(|_| ())
+                let resp = crate::api_error::ensure_ok(resp, "uploading inspected gear").await?;
+                Ok::<serde_json::Value, String>(resp.json().await.unwrap_or_default())
             };
-            let _ = crate::debug_log::log_on_err(app, "sync_inspected_gear", upload.await);
+            let answer = match upload.await {
+                Ok(body) => serde_json::json!({
+                    "at": crate::sync_log::now_ms(),
+                    "stored": body.get("stored").cloned().unwrap_or_default(),
+                    "kept": body.get("kept").cloned().unwrap_or_default(),
+                    "unknown": body.get("unknown").cloned().unwrap_or_default(),
+                }),
+                Err(e) => {
+                    crate::debug_log::error(app, "sync_inspected_gear", &e);
+                    serde_json::json!({ "at": crate::sync_log::now_ms(), "error": e })
+                }
+            };
+            if let Ok(mut last) = state.inspected_upload.lock() {
+                *last = Some(answer);
+            }
         }
     }
 

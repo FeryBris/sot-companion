@@ -267,6 +267,7 @@ pub fn run() {
       commands::clear_discord_login,
       commands::list_lutris_games,
       commands::get_guild_sync_data,
+      commands::get_inspected_gear,
       commands::sync_guild_data_to_web,
       commands::get_captured_combat_sessions,
       commands::set_combat_session_ignored,

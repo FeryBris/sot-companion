@@ -8,6 +8,7 @@ import type {
   GameClient,
   GuildRosterData,
   SyncedCharacter,
+  InspectedGear,
   InstalledState,
   Manifest,
   MyLootResponse,
@@ -51,6 +52,8 @@ interface Store {
   discordError: string
   loaded: boolean
   guildSyncData: SyncedCharacter[]
+  /** Other guild members' gear SoT read by inspecting them (Sync > Gear). */
+  inspectedGear: InspectedGear | null
   guildSyncing: boolean
   guildSyncError: string
   guildLastSyncedAt: number | null
@@ -149,6 +152,7 @@ export const store = reactive<Store>({
   discordError: '',
   loaded: false,
   guildSyncData: [],
+  inspectedGear: null,
   guildSyncing: false,
   guildSyncError: '',
   guildLastSyncedAt: null,
@@ -211,7 +215,7 @@ export const navigation = reactive<{ page: AppPage; syncTab: SyncTab | null }>({
 
 /** The Sync page's tabs: everything SoT Companion uploads is synced there;
  *  the other pages show the data (owner, 2026-12-11). */
-export type SyncTab = 'characters' | 'roster' | 'raids' | 'logs'
+export type SyncTab = 'characters' | 'gear' | 'roster' | 'raids' | 'logs'
 
 /** Opens a page; `syncTab` picks the Sync page's tab ("Sync" on Raids opens
  *  Sync > Raids). */
@@ -580,6 +584,7 @@ export async function refreshGuildSyncData() {
   }
   try {
     store.guildSyncData = await api.getGuildSyncData()
+    void refreshInspectedGear()
   } catch (e) {
     // A parse failure here almost always means the file watcher fired
     // while WoW was still mid-write to SoTCharacterSync.lua (e.g. the big
@@ -588,6 +593,19 @@ export async function refreshGuildSyncData() {
     // flashing the UI back to empty; the next file-changed event (or app
     // restart) will pick up the completed write.
     console.warn('Failed to read guild sync data, keeping last known data', e)
+  }
+}
+
+/** Sync > Gear: the members SoT inspected and the site's last answer. */
+export async function refreshInspectedGear() {
+  if (store.settings.activeClient !== 'forever' || !currentGamePath()) {
+    store.inspectedGear = null
+    return
+  }
+  try {
+    store.inspectedGear = await api.getInspectedGear()
+  } catch (e) {
+    console.warn('inspected gear:', errorText(e))
   }
 }
 
@@ -603,6 +621,7 @@ async function syncGuildDataToWeb() {
     store.guildSyncError = errorText(e, 'sync_characters')
   } finally {
     store.guildSyncing = false
+    void refreshInspectedGear()
   }
 }
 

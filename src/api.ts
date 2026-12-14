@@ -12,6 +12,7 @@ import type {
   GameClient,
   GuildRosterData,
   SyncedCharacter,
+  InspectedGear,
   InstalledState,
   LutrisGame,
   Manifest,
@@ -138,6 +139,11 @@ export function listLutrisGames(): Promise<LutrisGame[]> {
 
 export function getGuildSyncData(): Promise<SyncedCharacter[]> {
   return invoke('get_guild_sync_data')
+}
+
+/** The members SoT inspected, and the website's answer to their last upload. */
+export function getInspectedGear(): Promise<InspectedGear> {
+  return invoke('get_inspected_gear')
 }
 
 export function syncGuildDataToWeb(): Promise<void> {

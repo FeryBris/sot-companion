@@ -624,6 +624,33 @@ export interface LegacyAchievement {
   criteria?: { text?: string | null; done?: boolean; quantity?: number | null; required?: number | null }[]
 }
 
+/** Another guild member whose gear SoT read by inspecting them (Forever, SoT 1.1+). */
+export interface InspectedMember {
+  name: string
+  class?: string | null
+  level?: number | null
+  averageItemLevel?: number | null
+  items: unknown[]
+  /** Lua time(): seconds. */
+  inspectedAt: number
+  by?: string | null
+}
+
+/** The website's answer to the last upload of inspected gear. */
+export interface InspectedUpload {
+  /** ms */
+  at: number
+  stored?: string[]
+  kept?: string[]
+  unknown?: string[]
+  error?: string
+}
+
+export interface InspectedGear {
+  members: InspectedMember[]
+  lastUpload: InspectedUpload | null
+}
+
 export interface SyncedCharacter {
   name: string
   class: string

@@ -7,6 +7,7 @@ import {
   guildSyncSnapshot,
   isRosterUploader,
   navigation,
+  refreshInspectedGear,
   refreshMe,
   setAutoUpload,
   sotAddonStatus,
@@ -47,8 +48,11 @@ const hasRosterTab = computed(
 // Raids: officers (as the Raids page). Logs: Forever's boss fights.
 const hasRaidsTab = computed(() => store.settings.isOfficer && supports('raids'));
 const hasLogsTab = computed(() => supports('combatLogs') && store.settings.activeClient === 'forever');
+// Gear: other members' gear SoT read by inspecting them (Forever).
+const hasGearTab = computed(() => hasCharacterAddon.value && store.settings.activeClient === 'forever');
 const visibleTabs = computed<SyncTab[]>(() => [
   ...(hasCharacterAddon.value ? (['characters'] as const) : []),
+  ...(hasGearTab.value ? (['gear'] as const) : []),
   ...(hasRosterTab.value ? (['roster'] as const) : []),
   ...(hasRaidsTab.value ? (['raids'] as const) : []),
   ...(hasLogsTab.value ? (['logs'] as const) : []),
@@ -101,6 +105,21 @@ const showAccounts = computed(() => new Set(store.guildSyncData.map((c) => c.acc
 // Forever: one Legacy line per WoW account (legacy.ts), not a column.
 const accountLegacies = computed(() => (isForever.value ? legacyByAccount(store.guildSyncData) : []));
 
+// Gear tab: newest first, with what the site did with each on the last upload.
+const inspected = computed(() =>
+  [...(store.inspectedGear?.members ?? [])].sort((a, b) => b.inspectedAt - a.inspectedAt)
+);
+const lastGearUpload = computed(() => store.inspectedGear?.lastUpload ?? null);
+function gearOnSite(name: string): { label: string; tone: string } {
+  const upload = lastGearUpload.value;
+  if (!upload || upload.error) return { label: '—', tone: 'dim' };
+  if (upload.stored?.includes(name)) return { label: 'Uploaded', tone: 'done' };
+  if (upload.kept?.includes(name)) return { label: 'Own gear is newer', tone: 'dim' };
+  if (upload.unknown?.includes(name)) return { label: 'Not on the website', tone: 'failed' };
+  return { label: '—', tone: 'dim' };
+}
+onMounted(() => void refreshInspectedGear());
+
 const roster = computed(() => store.guildRoster);
 const rosterOnline = computed(() => roster.value?.members.filter((m) => m.isOnline).length ?? 0);
 
@@ -138,6 +157,11 @@ function isoAgo(iso: string | null | undefined): string {
         <p>
           Every guild character you play on this PC: level, class, rank and gear. The table shows
           what the addon saved last; the status line shows when it last reached the website.
+        </p>
+        <h3>Gear (inspected members)</h3>
+        <p>
+          Forever: the guild members SoT inspected near you, with their gear, when and by whom. It's
+          uploaded with your characters; the last column says what the website did with it.
         </p>
         <h3>Guild roster (SoTGuildSync)</h3>
         <p>
@@ -202,6 +226,17 @@ function isoAgo(iso: string | null | undefined): string {
       >
         Characters
         <span class="tab-addon">SoTCharacterSync</span>
+      </button>
+      <button
+        v-if="hasGearTab"
+        class="tab"
+        :class="{ active: tab === 'gear' }"
+        role="tab"
+        :aria-selected="tab === 'gear'"
+        @click="selectedTab = 'gear'"
+      >
+        Gear
+        <span class="tab-addon">Inspected members</span>
       </button>
       <button
         v-if="hasRosterTab"
@@ -314,6 +349,65 @@ function isoAgo(iso: string | null | undefined): string {
             <td v-if="isForever" class="num">{{ c.quests?.completed?.length ?? '—' }}</td>
             <td v-if="showAccounts">{{ c.account }}</td>
             <td class="dim">{{ savedAgo(c.updatedAt) }}</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Gear: other guild members SoT inspected; uploaded with the characters. -->
+    <div v-else-if="tab === 'gear'" class="tab-panel">
+      <div class="status">
+        <span v-if="store.guildSyncing" class="state busy">Uploading…</span>
+        <span v-else-if="lastGearUpload?.error" class="state failed">Upload failed</span>
+        <span v-else-if="lastGearUpload" class="state done">Uploaded</span>
+        <span v-else class="state idle">Waiting</span>
+        <span class="detail">
+          {{ inspected.length }} member(s) · last upload {{ ago(lastGearUpload?.at) }}
+          <template v-if="lastGearUpload && !lastGearUpload.error">
+            · {{ lastGearUpload.stored?.length ?? 0 }} updated on the website</template>
+        </span>
+        <button
+          :disabled="store.guildSyncing"
+          class="btn sync-btn"
+          @click="withSignIn('Sign in with Discord to upload gear.', syncCharactersNow)"
+        >
+          {{ lastGearUpload?.error ? 'Retry' : 'Sync now' }}
+        </button>
+      </div>
+      <p v-if="lastGearUpload?.error" class="hint error">{{ lastGearUpload.error }}</p>
+      <p class="hint">
+        SoT inspects guild members near you (in your group, your target, the one under your mouse)
+        once a day, out of combat, and saves their gear when you log out. It's uploaded with your
+        characters, so the website also shows the gear of members who don't use SoT Companion. A
+        member's own upload always wins. In game: <code>/sot inspect on</code> or <code>off</code>.
+      </p>
+      <p v-if="!inspected.length" class="empty">
+        No members inspected yet - stand near a few guild members out of combat, then log out or
+        /reload.
+      </p>
+      <table v-else class="table">
+        <thead>
+          <tr>
+            <th>Member</th>
+            <th class="num">Level</th>
+            <th>Class</th>
+            <th class="num">Item level</th>
+            <th class="num">Items</th>
+            <th>Seen</th>
+            <th>Seen by</th>
+            <th>Website</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr v-for="m in inspected" :key="m.name">
+            <td class="name">{{ m.name }}</td>
+            <td class="num">{{ m.level ?? '—' }}</td>
+            <td>{{ m.class ?? '—' }}</td>
+            <td class="num">{{ m.averageItemLevel ?? '—' }}</td>
+            <td class="num">{{ m.items.length }}</td>
+            <td class="dim">{{ savedAgo(m.inspectedAt) }}</td>
+            <td>{{ m.by ?? '—' }}</td>
+            <td :class="gearOnSite(m.name).tone">{{ gearOnSite(m.name).label }}</td>
           </tr>
         </tbody>
       </table>

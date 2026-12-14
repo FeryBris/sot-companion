@@ -206,6 +206,15 @@
   color: var(--text-dim);
 }
 
+/* Sync > Gear: what the website did with each member's gear. */
+.sync-panel td.done {
+  color: var(--success);
+}
+
+.sync-panel td.failed {
+  color: var(--danger);
+}
+
 .sync-panel .facts {
   display: grid;
   grid-template-columns: max-content 1fr;
