@@ -624,12 +624,23 @@ export interface LegacyAchievement {
   criteria?: { text?: string | null; done?: boolean; quantity?: number | null; required?: number | null }[]
 }
 
+/** Spec and talents as the SoT addon saves them (own export and inspect):
+ *  one spec per class on Forever, talents as a trait tree. */
+export interface TalentsExport {
+  first_tree?: string | null
+  role?: string | null
+  specId?: number | null
+  first_points?: { importString?: string | null; selected?: unknown[] } | null
+}
+
 /** Another guild member whose gear SoT read by inspecting them (Forever, SoT 1.1+). */
 export interface InspectedMember {
   name: string
   class?: string | null
   level?: number | null
   averageItemLevel?: number | null
+  /** SoT 1.1+, when the inspect answered with them. */
+  talents?: TalentsExport | null
   items: unknown[]
   /** Lua time(): seconds. */
   inspectedAt: number
@@ -665,6 +676,7 @@ export interface SyncedCharacter {
   /** Forever only (SoTCharacterSync 0.4+) - the Rust side passes the whole
    *  export through, so these arrive when the addon wrote them. */
   averageItemLevel?: number | null
+  talents?: TalentsExport | null
   legacy?: LegacyExport | null
   pvp?: { rank?: number | null; rankMax?: number | null } | null
   /** SoTCharacterSync 0.6+: every completed quest ID (`completedAt` only for

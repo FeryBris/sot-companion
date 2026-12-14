@@ -21,6 +21,7 @@ import SyncLogsDialog from '../components/SyncLogsDialog.vue';
 import RaidsSync from '../components/sync/RaidsSync.vue';
 import LogsSync from '../components/sync/LogsSync.vue';
 import type { SyncTab } from '../store';
+import type { TalentsExport } from '../types';
 import PageHelp from '../components/PageHelp.vue';
 import { legacyByAccount } from '../legacy';
 
@@ -101,6 +102,23 @@ function savedAgo(seconds: number | null | undefined): string {
 const characters = computed(() =>
   [...store.guildSyncData].sort((a, b) => (b.level ?? 0) - (a.level ?? 0) || a.name.localeCompare(b.name))
 );
+/** "Arms (tank) · 31 talents" from the addon's talents, or "—". */
+const ROLES: Record<string, string> = { TANK: 'tank', HEALER: 'healer', DAMAGER: 'damage' };
+function specLabel(talents: TalentsExport | null | undefined): string {
+  if (!talents) return '—';
+  const role = talents.role ? ROLES[talents.role] ?? talents.role.toLowerCase() : null;
+  const spec = talents.first_tree ? (role ? `${talents.first_tree} (${role})` : talents.first_tree) : role;
+  return spec ?? '—';
+}
+function talentCount(talents: TalentsExport | null | undefined): string {
+  const selected = talents?.first_points?.selected;
+  return selected?.length ? String(selected.length) : '—';
+}
+async function copyTalents(talents: TalentsExport | null | undefined) {
+  const text = talents?.first_points?.importString;
+  if (text) await navigator.clipboard.writeText(text);
+}
+
 const showAccounts = computed(() => new Set(store.guildSyncData.map((c) => c.account)).size > 1);
 // Forever: one Legacy line per WoW account (legacy.ts), not a column.
 const accountLegacies = computed(() => (isForever.value ? legacyByAccount(store.guildSyncData) : []));
@@ -160,8 +178,9 @@ function isoAgo(iso: string | null | undefined): string {
         </p>
         <h3>Gear (inspected members)</h3>
         <p>
-          Forever: the guild members SoT inspected near you, with their gear, when and by whom. It's
-          uploaded with your characters; the last column says what the website did with it.
+          Forever: the guild members SoT inspected near you, with their spec, talents and gear, when
+          and by whom. It's uploaded with your characters; the last column says what the website did
+          with the gear. Click a talent count to copy the talent string.
         </p>
         <h3>Guild roster (SoTGuildSync)</h3>
         <p>
@@ -329,6 +348,8 @@ function isoAgo(iso: string | null | undefined): string {
             <th class="num">Level</th>
             <th>Class</th>
             <th>Guild rank</th>
+            <th v-if="isForever">Spec</th>
+            <th v-if="isForever" class="num" title="Talents chosen">Talents</th>
             <th v-if="isForever" class="num">Item level</th>
             <th v-if="isForever" class="num">Honor rank</th>
             <th v-if="isForever" class="num" title="Completed quests">Quests</th>
@@ -342,6 +363,18 @@ function isoAgo(iso: string | null | undefined): string {
             <td class="num">{{ c.level }}</td>
             <td>{{ c.class }}</td>
             <td>{{ c.guildRank ?? '—' }}</td>
+            <td v-if="isForever">{{ specLabel(c.talents) }}</td>
+            <td v-if="isForever" class="num">
+              <button
+                v-if="c.talents?.first_points?.importString"
+                class="link-btn"
+                title="Copy the talent string (paste it into the game's talent import)"
+                @click="copyTalents(c.talents)"
+              >
+                {{ talentCount(c.talents) }}
+              </button>
+              <template v-else>{{ talentCount(c.talents) }}</template>
+            </td>
             <td v-if="isForever" class="num">{{ c.averageItemLevel ?? '—' }}</td>
             <td v-if="isForever" class="num">
               {{ c.pvp?.rank != null ? `${c.pvp.rank} / ${c.pvp.rankMax ?? 14}` : '—' }}
@@ -381,6 +414,11 @@ function isoAgo(iso: string | null | undefined): string {
         characters, so the website also shows the gear of members who don't use SoT Companion. A
         member's own upload always wins. In game: <code>/sot inspect on</code> or <code>off</code>.
       </p>
+      <p class="hint">
+        Spec and talents are saved too when the game answers with them; click a talent count to copy
+        the talent string. For now the website stores only the gear - talents follow once we know
+        they're read correctly.
+      </p>
       <p v-if="!inspected.length" class="empty">
         No members inspected yet - stand near a few guild members out of combat, then log out or
         /reload.
@@ -391,6 +429,8 @@ function isoAgo(iso: string | null | undefined): string {
             <th>Member</th>
             <th class="num">Level</th>
             <th>Class</th>
+            <th>Spec</th>
+            <th class="num" title="Talents chosen">Talents</th>
             <th class="num">Item level</th>
             <th class="num">Items</th>
             <th>Seen</th>
@@ -403,6 +443,18 @@ function isoAgo(iso: string | null | undefined): string {
             <td class="name">{{ m.name }}</td>
             <td class="num">{{ m.level ?? '—' }}</td>
             <td>{{ m.class ?? '—' }}</td>
+            <td>{{ specLabel(m.talents) }}</td>
+            <td class="num">
+              <button
+                v-if="m.talents?.first_points?.importString"
+                class="link-btn"
+                title="Copy the talent string (paste it into the game's talent import)"
+                @click="copyTalents(m.talents)"
+              >
+                {{ talentCount(m.talents) }}
+              </button>
+              <template v-else>{{ talentCount(m.talents) }}</template>
+            </td>
             <td class="num">{{ m.averageItemLevel ?? '—' }}</td>
             <td class="num">{{ m.items.length }}</td>
             <td class="dim">{{ savedAgo(m.inspectedAt) }}</td>
