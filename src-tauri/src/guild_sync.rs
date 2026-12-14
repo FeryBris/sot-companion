@@ -217,6 +217,37 @@ pub fn read_quest_catalogs(game_path: &Path) -> Vec<serde_json::Value> {
         .collect()
 }
 
+/// The gear SoT 1.1+ read by inspecting other guild members
+/// (`inspectedJson`: `{"<name>": {name, items, inspectedAt, by, ...}}`,
+/// written at logout), from every account. A member inspected from two
+/// accounts keeps the newer reading. Unreadable ones are left out.
+pub fn read_inspected_gear(game_path: &Path) -> Vec<serde_json::Value> {
+    let mut by_name: std::collections::HashMap<String, serde_json::Value> = std::collections::HashMap::new();
+    for (_, raw) in character_sources(game_path) {
+        let Some(json) = extract_json_string(&raw, "inspectedJson") else {
+            continue;
+        };
+        let Ok(entries) = serde_json::from_str::<std::collections::HashMap<String, serde_json::Value>>(&json) else {
+            continue;
+        };
+        for (_, entry) in entries {
+            let Some(name) = entry.get("name").and_then(|n| n.as_str()).map(str::to_string) else {
+                continue;
+            };
+            if !entry.get("items").is_some_and(|i| i.is_array()) {
+                continue;
+            }
+            let at = |e: &serde_json::Value| e.get("inspectedAt").and_then(|t| t.as_i64()).unwrap_or(0);
+            if by_name.get(&name).is_none_or(|old| at(&entry) > at(old)) {
+                by_name.insert(name, entry);
+            }
+        }
+    }
+    let mut out: Vec<serde_json::Value> = by_name.into_values().collect();
+    out.sort_by(|a, b| a["name"].as_str().cmp(&b["name"].as_str()));
+    out
+}
+
 #[cfg(test)]
 mod forever_tests {
     use super::*;
@@ -234,6 +265,25 @@ mod forever_tests {
         )
         .unwrap();
         game
+    }
+
+    #[test]
+    fn inspected_gear_keeps_the_newer_reading_per_member() {
+        let game = std::env::temp_dir().join(format!("sotgl-test-inspected-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&game);
+        let write = |account: &str, json: &str| {
+            let dir = game.join("WTF/Account").join(account).join("SavedVariables");
+            std::fs::create_dir_all(&dir).unwrap();
+            let escaped = json.replace('\\', "\\\\").replace('"', "\\\"");
+            std::fs::write(dir.join("SoTCharacterSync.lua"), format!("SoTCharacterSyncDB = {{\n[\"inspectedJson\"] = \"{escaped}\",\n}}\n")).unwrap();
+        };
+        write("ONE", r#"{"Blue Black":{"name":"Blue Black","inspectedAt":100,"by":"A","items":[{"slot":1,"itemId":5}]},"No Items":{"name":"No Items","inspectedAt":1}}"#);
+        write("TWO", r#"{"Blue Black":{"name":"Blue Black","inspectedAt":200,"by":"B","items":[]}}"#);
+
+        let gear = read_inspected_gear(&game);
+        let _ = std::fs::remove_dir_all(&game);
+        assert_eq!(gear.len(), 1);
+        assert_eq!(gear[0]["by"], "B");
     }
 
     #[test]

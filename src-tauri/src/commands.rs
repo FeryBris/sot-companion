@@ -880,7 +880,7 @@ async fn sync_guild_data_to_web_inner(
     let req = state
         .http
         .post(&url)
-        .bearer_auth(token)
+        .bearer_auth(&token)
         .headers(crate::config::api_headers())
         .header("Accept", "application/json")
         .json(&SyncCharactersPayload { characters, quest_catalogs });
@@ -888,7 +888,31 @@ async fn sync_guild_data_to_web_inner(
     let resp = req.send().await.map_err(|e| e.to_string())?;
     let resp = crate::api_error::ensure_ok(resp, "syncing character data").await?;
     let body: serde_json::Value = resp.json().await.unwrap_or_default();
-    crate::api_error::check_partial(&body, "character upload")
+    let result = crate::api_error::check_partial(&body, "character upload");
+
+    // Other members' gear the addon read by inspecting them (SoT 1.1+).
+    // Its own upload: a failure there is logged, not the characters' one.
+    if s.active_client == GameClient::Forever {
+        let inspected = crate::guild_sync::read_inspected_gear(Path::new(&game_path));
+        if !inspected.is_empty() {
+            let upload = async {
+                let resp = state
+                    .http
+                    .post(format!("{}/characters/inspected", crate::config::api_base_url()))
+                    .bearer_auth(&token)
+                    .headers(crate::config::api_headers())
+                    .header("Accept", "application/json")
+                    .json(&serde_json::json!({ "inspected": inspected }))
+                    .send()
+                    .await
+                    .map_err(|e| e.to_string())?;
+                crate::api_error::ensure_ok(resp, "uploading inspected gear").await.map(|_| ())
+            };
+            let _ = crate::debug_log::log_on_err(app, "sync_inspected_gear", upload.await);
+        }
+    }
+
+    result
 }
 
 /// Reads the SoTGuildSync addon's current full-guild-roster snapshot, if
