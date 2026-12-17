@@ -4,7 +4,8 @@ name: Build Release
 # to tauri.conf.json, the version source of truth every bump commit
 # touches - see the version-bump commits' history), plus workflow_dispatch
 # for a manual re-run (e.g. retrying after a fix with no version change).
-# This repo is public, so Actions minutes are unlimited - no cost concern
+# This repo (FeryBris/sot-companion, sot-launcher before 2026-12-17) is
+# public, so Actions minutes are unlimited - no cost concern
 # to running on every bump instead of only on demand. macOS isn't in the
 # matrix at all (no Apple hardware in this pipeline - dropped from scope,
 # see prior discussion).
@@ -82,7 +83,7 @@ jobs:
       # signed automatically; on Linux only the AppImage's .tar.gz wrapper
       # does). The raw .AppImage/.deb/.rpm are still valid manual downloads
       # for sot.sk's admin panel (see CompanionReleasePlatform::FILE_TYPES in
-      # the wotlk repo), they just need their own explicit signature.
+      # the website's repo, sot/web), they just need their own explicit signature.
       - name: Sign the extra Linux packages
         if: matrix.platform == 'ubuntu-22.04'
         env:
@@ -129,8 +130,8 @@ jobs:
   # second time on Arch this repackages the .deb the release job already
   # built (see packaging/arch/PKGBUILD) - same binary, native package
   # format. Not part of sot.sk's updater feed (see
-  # CompanionReleasePlatform::FILE_TYPES's linux-pacman entry in the wotlk
-  # repo, which never expects a .sig for it) - purely a manual-install
+  # CompanionReleasePlatform::FILE_TYPES's linux-pacman entry in the
+  # website's repo, sot/web, which never expects a .sig for it) - purely a manual-install
   # convenience for Arch users.
   build-arch:
     needs: build
