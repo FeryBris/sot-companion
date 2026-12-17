@@ -5,6 +5,12 @@ import vue from '@vitejs/plugin-vue'
 export default defineConfig({
   plugins: [vue()],
   clearScreen: false,
+  build: {
+    // Vite inlines images under 4 kB as base64 into the JS - ~90 class, raid
+    // and boss icons put ~220 kB into the one chunk (over the 500 kB warning).
+    // The app loads them from disk anyway, so files cost nothing.
+    assetsInlineLimit: 0,
+  },
   server: {
     port: 5174,
     strictPort: true,
