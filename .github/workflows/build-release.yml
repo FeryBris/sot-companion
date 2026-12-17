@@ -78,12 +78,13 @@ jobs:
           SOT_API_BASE_URL: ${{ vars.SOT_API_BASE_URL }}
         run: pnpm tauri build
 
-      # Tauri only auto-signs the one file per platform it considers "the"
-      # updater artifact (on Windows, both .msi and .exe qualify and get
-      # signed automatically; on Linux only the AppImage's .tar.gz wrapper
-      # does). The raw .AppImage/.deb/.rpm are still valid manual downloads
-      # for sot.sk's admin panel (see CompanionReleasePlatform::FILE_TYPES in
-      # the website's repo, sot/web), they just need their own explicit signature.
+      # createUpdaterArtifacts is true (Tauri 2): the installers themselves
+      # are the update files, no .tar.gz wrappers. Tauri signs the .exe/.msi
+      # and the .AppImage; this signs the .deb and .rpm too (and the
+      # AppImage again, harmless), so an app installed from either updates
+      # from its own package - sot.sk's feed lists them as linux-x86_64-deb /
+      # -rpm (see CompanionReleasePlatform::FILE_TYPES in the website's repo,
+      # sot/web).
       - name: Sign the extra Linux packages
         if: matrix.platform == 'ubuntu-22.04'
         env:
