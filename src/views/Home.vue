@@ -23,7 +23,7 @@ import PageHelp from '../components/PageHelp.vue';
 
 // Same filenames the guild website uses for portraits (gender-race-class.webp,
 // snake_case, e.g. "male-night_elf-death_knight.webp") — copied locally so
-// the launcher doesn't need a network round-trip just to show them.
+// SoT Companion doesn't need a network round-trip just to show them.
 const portraitModules = import.meta.glob('../assets/portraits/*.webp', {
   eager: true,
   import: 'default',

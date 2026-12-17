@@ -25,7 +25,7 @@
 //   whole raid night's worth, mostly happening automatically and easy to
 //   lose track of.
 //
-// Now the launcher's own job is much smaller: buffer EVERY raw line
+// Now SoT Companion's own job is much smaller: buffer EVERY raw line
 // unconditionally, and hand the website raw chunk text to fully
 // reprocess server-side (PullSegmenter re-derives pull boundaries,
 // CombatBreakdownService recomputes stats, PetOwnershipExtractor still

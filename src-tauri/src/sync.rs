@@ -7,14 +7,16 @@ use std::path::{Component, Path, PathBuf};
 use tauri::{AppHandle, Emitter};
 
 const EVENT: &str = "sync-progress";
-const STATE_FILENAME: &str = ".sotlauncher.json";
+const STATE_FILENAME: &str = ".sotcompanion.json";
+/// Its name before the rename to SoT Companion - renamed on first use.
+const OLD_STATE_FILENAME: &str = ".sotlauncher.json";
 const DISABLED_DIR_NAME: &str = ".DisabledAddons";
 const DELETED_DIR_NAME: &str = ".DeletedAddons";
 
 /// The guild's own addons (SoTGuildSync, SoTCharacterSync, SoTRaidLootSync,
 /// SoTBookie, ...) - the only ones SoT Companion installs, updates or ever
 /// moves. Everything else in Interface/AddOns is the player's (CurseForge),
-/// including third-party addons older launchers installed from the manifest.
+/// including third-party addons older Companions installed from the manifest.
 pub fn is_sot_addon(name: &str) -> bool {
     name.starts_with("SoT")
 }
@@ -253,11 +255,16 @@ fn move_addon_files(from_dir: &Path, to_dir: &Path, files: &[String]) -> Result<
 }
 
 fn state_file_path(addon_dir: &Path) -> PathBuf {
-    addon_dir.join(STATE_FILENAME)
+    let path = addon_dir.join(STATE_FILENAME);
+    let old = addon_dir.join(OLD_STATE_FILENAME);
+    if !path.exists() && old.exists() {
+        let _ = std::fs::rename(&old, &path);
+    }
+    path
 }
 
-/// Loads `Interface/AddOns/.sotlauncher.json` — the single file recording
-/// every addon the launcher knows about, managed or custom.
+/// Loads `Interface/AddOns/.sotcompanion.json` — the single file recording
+/// every addon SoT Companion knows about, managed or custom.
 fn load_addons_state(addon_dir: &Path) -> Vec<AddonStateEntry> {
     let Ok(raw) = std::fs::read_to_string(state_file_path(addon_dir)) else {
         return Vec::new();
@@ -420,7 +427,7 @@ fn scan_custom_addons(addon_dir: &Path, claimed_folders: &HashSet<String>) -> Ve
 }
 
 /// Computes current state for everything in `manifest` by reading
-/// `Interface/AddOns/.sotlauncher.json`, re-checking file presence in
+/// `Interface/AddOns/.sotcompanion.json`, re-checking file presence in
 /// whichever of AddOns/.DisabledAddons/.DeletedAddons each entry currently
 /// lives in, re-reading each addon's live .toc info, refreshing
 /// type/apiVersion/sha256 against the current manifest, discovering any new
@@ -525,7 +532,7 @@ pub fn set_addon_disabled(game_path: &str, name: &str, disabled: bool) -> Result
     let entry = entries
         .iter_mut()
         .find(|e| e.name == name)
-        .ok_or_else(|| format!("{name} is not tracked by the launcher"))?;
+        .ok_or_else(|| format!("{name} is not tracked by SoT Companion"))?;
 
     if entry.deleted {
         return Err(format!("{name} is in Trash — restore it first"));
@@ -852,7 +859,7 @@ pub async fn sync_addons(
     // same as an unchecked one - reversible, not deleted outright. Trashed
     // entries are left alone — being off the manifest doesn't change
     // anything about something already sitting in Trash. Non-SoT addons an
-    // older launcher installed are never touched: they're the player's now.
+    // older Companion installed are never touched: they're the player's now.
     let stale: Vec<String> = by_name
         .iter()
         .filter(|(name, e)| {

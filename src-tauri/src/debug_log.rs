@@ -11,7 +11,7 @@ use std::path::PathBuf;
 use tauri::{AppHandle, Manager};
 
 /// Oldest entries are dropped past this so the file never grows unbounded
-/// over the launcher's lifetime.
+/// over SoT Companion's lifetime.
 const MAX_ENTRIES: usize = 500;
 
 /// Entries older than this are dropped too, regardless of count - same
@@ -112,7 +112,7 @@ pub fn info(app: &AppHandle, context: &str, message: &str) {
 
 /// Same as `info`, except it only persists to debug.json when the player
 /// has turned on Settings > "log everything" (verbose_logging) — for the
-/// "what is the launcher actually doing" breadcrumbs sprinkled across
+/// "what is SoT Companion actually doing" breadcrumbs sprinkled across
 /// nearly every command, which would otherwise flood the file for the vast
 /// majority of players who never asked for that much detail. Always still
 /// goes to the dev console log like the other levels; `error`/`warn`

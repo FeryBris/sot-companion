@@ -11,6 +11,7 @@ mod guild_sync;
 mod ignored_combat_sessions;
 mod ignored_raids;
 mod keychain;
+mod old_name;
 mod raid_loot_sync;
 mod saved_vars;
 mod epgp_sync;
@@ -64,14 +65,15 @@ struct TrayPlay {
   launch: bool,
 }
 
-/// Pulls the `code` query param out of a `sot-launcher://pair?code=...`
-/// URL, via plain string splitting rather than a URL-parsing crate — this
+/// Pulls the `code` query param out of a `sot-companion://pair?code=...`
+/// URL (or `sot-launcher://`, the scheme before the rename - the site
+/// still sends it to a sign-in started by an old install), via plain string splitting rather than a URL-parsing crate — this
 /// needs to work both on tauri-plugin-deep-link's own Url type (via
 /// `.as_str()`, in `on_open_url` below) and on raw argv strings from a
 /// second-instance launch (the single-instance callback only gets argv,
 /// never a parsed Url).
 fn extract_pair_code(url_str: &str) -> Option<String> {
-  if !url_str.starts_with("sot-launcher://") {
+  if !url_str.starts_with("sot-companion://") && !url_str.starts_with("sot-launcher://") {
     return None;
   }
   let query = url_str.split_once('?')?.1;
@@ -82,7 +84,7 @@ fn extract_pair_code(url_str: &str) -> Option<String> {
 }
 
 /// Exchanges a pairing code for a token and emits the result — shared by
-/// both places a sot-launcher://pair URL can arrive at (see the
+/// both places a sot-companion://pair URL can arrive at (see the
 /// single-instance plugin's doc comment below for why there are two).
 fn dispatch_pair_code(app: &tauri::AppHandle, code: String) {
   let handle = app.clone();
@@ -96,7 +98,7 @@ fn dispatch_pair_code(app: &tauri::AppHandle, code: String) {
       Err(e) => {
         // Pairing codes are single-use server-side (Cache::pull) - the
         // bridge page's "open app" link staying clickable after the
-        // automatic sot-launcher:// navigation already consumed it (or a
+        // automatic sot-companion:// navigation already consumed it (or a
         // second on_open_url/single-instance delivery of the same URL)
         // means this fails every time on a redundant attempt, even though
         // nothing is actually wrong. Only surface it as a real error when
@@ -128,7 +130,7 @@ pub fn run() {
 
   tauri::Builder::default()
     // Must be registered first: on Windows/Linux a deep link relaunches the
-    // app as a brand new process, so without this every sot-launcher://
+    // app as a brand new process, so without this every sot-companion://
     // click would open a second window instead of reaching the running one.
     //
     // tauri-plugin-single-instance's own "deep-link" cargo feature claims to
@@ -148,6 +150,10 @@ pub fn run() {
     }))
     .manage(AppState::default())
     .setup(|app| {
+      // Before anything reads settings: the first start after the rename
+      // brings over the old app's settings folder (old_name.rs).
+      old_name::copy_old_settings(app.handle());
+
       if cfg!(debug_assertions) {
         app.handle().plugin(
           tauri_plugin_log::Builder::default()
@@ -165,7 +171,8 @@ pub fn run() {
         Err(e) => debug_log::error(app.handle(), "startup_load_settings", &e),
       }
 
-      // On Windows/Linux the OS only knows to route sot-launcher:// links
+      // On Windows/Linux the OS only knows to route sot-companion:// (and
+      // sot-launcher://) links
       // here if something has told it to — installers do this on a real
       // install, but an unbundled `tauri dev` binary is never registered
       // that way, so without this the link silently goes nowhere (no
@@ -246,7 +253,7 @@ pub fn run() {
       commands::set_game_path_windows,
       commands::set_game_path_linux,
       commands::set_active_client,
-      commands::fetch_launcher_me,
+      commands::fetch_companion_me,
       commands::set_auto_upload,
       commands::detect_game_client,
       commands::set_launch_command,

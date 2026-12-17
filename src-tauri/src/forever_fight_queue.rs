@@ -235,7 +235,7 @@ pub fn list(app: &AppHandle) -> ForeverFights {
     }
 }
 
-/// What GET /me reports to the site (Admin > Launcher > Companions): how
+/// What GET /me reports to the site (Admin > Companion > Companions): how
 /// many fights wait in the queue and whether the last upload failed.
 pub fn health(app: &AppHandle) -> (usize, bool) {
     (pending(app).len(), LAST_ERROR.lock().unwrap().is_some())
@@ -246,7 +246,7 @@ pub fn health(app: &AppHandle) -> (usize, bool) {
 /// tries again). Does nothing while another run is still going.
 pub fn upload_pending(app: &AppHandle) {
     // Not in the guild (GET /me): the site would refuse every fight - they
-    // stay queued until a guild character is linked (fetch_launcher_me).
+    // stay queued until a guild character is linked (fetch_companion_me).
     if crate::settings::load_settings(app).is_ok_and(|s| s.not_guild_member) {
         return;
     }

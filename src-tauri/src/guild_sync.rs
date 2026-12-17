@@ -8,7 +8,7 @@ use std::time::SystemTime;
 /// "current account" record anywhere on disk, so this scans every account
 /// folder for the given addon SavedVariables file and returns whichever was
 /// written most recently (i.e. whichever account the player actually just
-/// played). Shared by every addon this launcher reads SavedVariables from.
+/// played). Shared by every addon this Companion reads SavedVariables from.
 ///
 /// Both the account list and each candidate file go through virtualstore.rs
 /// - on Windows, an account installed under Program Files and run without
@@ -172,7 +172,7 @@ pub fn read_guild_sync_data(game_path: &Path) -> Result<Vec<GuildSyncData>, Stri
 /// The Forever SoTCharacterSync export, as the addon wrote it: the website
 /// accepts that JSON directly (its Forever fields - Legacy, honor rank,
 /// collections, talents as traits... - have no WotLK equivalent in
-/// GuildSyncData). Each entry gets `account` added for the launcher's own
+/// GuildSyncData). Each entry gets `account` added for SoT Companion's own
 /// UI; the upload strips it again. Entries without a name are skipped.
 pub fn read_forever_characters(game_path: &Path) -> Vec<serde_json::Value> {
     let mut characters: Vec<serde_json::Value> = read_raw_characters(game_path)

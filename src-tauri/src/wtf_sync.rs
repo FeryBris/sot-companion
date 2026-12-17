@@ -15,7 +15,7 @@
 //! them up independently rather than picking just one. Conflict handling
 //! is "warn before overwriting": wtf_push/wtf_pull compare a cheap
 //! fingerprint (path+size+mtime, not full content hashes — fast enough to
-//! run on every launcher open/game close) against what was recorded at
+//! run on every Companion open/game close) against what was recorded at
 //! that account's last successful sync, and refuse (with a message naming
 //! what would be lost) unless `force` is set — see commands.rs.
 
@@ -181,7 +181,7 @@ pub fn has_any_synced_files(dir: &Path) -> Result<bool, String> {
 
 /// Cheap change-detection fingerprint: hashes each included file's
 /// relative path + size + mtime, not its actual contents. A real edit
-/// always bumps mtime, and this needs to run fast on every launcher
+/// always bumps mtime, and this needs to run fast on every Companion
 /// open/game close without reading every SavedVariables file (some of
 /// which — ElvUI, WeakAuras — can be several MB).
 pub fn fingerprint_account(dir: &Path) -> Result<String, String> {
@@ -257,7 +257,7 @@ fn extract_account_zip_to(bytes: &[u8], target_dir: &Path) -> Result<(), String>
 /// Which of the two locations WoW's own writes actually land in isn't
 /// stable across runs: it depends on whether the client happens to be
 /// running elevated that time, which can differ if it's launched directly
-/// vs through this or another launcher, or after a Windows update. Writing
+/// vs through this or another Companion, or after a Windows update. Writing
 /// only to "whichever one currently has data" (the old behavior) meant a
 /// pull could silently land in the location WoW *isn't* about to read from
 /// on its next run, leaving the player looking at stale data despite the
@@ -268,7 +268,7 @@ fn extract_account_zip_to(bytes: &[u8], target_dir: &Path) -> Result<(), String>
 /// pull; the VirtualStore mirror write is best-effort redundancy and only
 /// logged on failure, since `dir` having succeeded already leaves the
 /// player with correct data in the one location every reader (this
-/// launcher included) always checks first.
+/// Companion included) always checks first.
 pub fn extract_account_zip(bytes: &[u8], dir: &Path) -> Result<(), String> {
     extract_account_zip_to(bytes, dir)?;
 

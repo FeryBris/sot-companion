@@ -233,7 +233,7 @@ export function sotAddonStatus(name: string): 'missing' | 'installed' | 'unknown
 
 /** The "Sign in with Discord" modal, rendered by <SignInDialog> at the app
  *  root. Opened by an action that needs a sign-in, and when the site says the
- *  stored sign-in no longer works (docs/FOREVER_PLAN.md, Launcher, step 4). */
+ *  stored sign-in no longer works (docs/FOREVER_PLAN.md, SoT Companion, step 4). */
 export const signInPrompt = reactive({ open: false, reason: '' })
 
 export function askToSignIn(reason: string) {
@@ -346,7 +346,7 @@ async function maybeAutoSyncGuildData() {
 }
 
 /** What each game supports so far - the one place that decides which parts
- *  of the launcher run for the active game (docs/FOREVER_PLAN.md, Launcher).
+ *  of SoT Companion run for the active game (docs/FOREVER_PLAN.md, SoT Companion).
  *  Forever has its own addon list (the manifest is fetched per game) and
  *  character + roster sync (the Forever addons' own JSON). Still off for
  *  Forever: My Loot (no Forever raid loot yet) and WTF backups (not planned).
@@ -375,7 +375,7 @@ export function supports(feature: ClientFeature): boolean {
   return CLIENT_FEATURES[store.settings.activeClient][feature]
 }
 
-/** Switches the whole launcher to the other game: the Rust side swaps the
+/** Switches the whole Companion to the other game: the Rust side swaps the
  *  per-game settings and re-points its file watchers; everything read from
  *  the old game's folder or site is dropped and re-read for the new one. */
 export async function switchClient(client: GameClient) {
@@ -417,7 +417,7 @@ export async function switchClient(client: GameClient) {
   void refreshWtfAccounts()
 }
 
-/** The first-open picker's choice: the game the launcher opens with from
+/** The first-open picker's choice: the game SoT Companion opens with from
  *  now on (the sidebar switcher changes it later). Picking the game that is
  *  already active only records the choice. */
 export async function chooseClient(client: GameClient) {
@@ -449,7 +449,7 @@ export async function init() {
     store.syncProgress = p
   })
 
-  // The OS hands sot-launcher://pair?code=... to the Rust side, not directly
+  // The OS hands sot-companion://pair?code=... to the Rust side, not directly
   // to this webview, so the exchanged result arrives here as an event
   // instead of a normal invoke() response.
   discordPairedUnlisten = await api.onDiscordPaired((s) => {
@@ -493,7 +493,7 @@ export async function init() {
   void refreshWtfAccounts()
   homeTimer ??= setInterval(() => void refreshHomeOverview(), HOME_REFRESH_MS)
 
-  // Mirrors the game-close trigger: launcher open is the other natural
+  // Mirrors the game-close trigger: Companion open is the other natural
   // moment to reconcile a device's accounts against the cloud, before the
   // player starts playing on one.
   if (store.settings.wtfSyncAutoPull && store.settings.discordSignedIn) {
@@ -771,7 +771,7 @@ export function refreshMe(force = false): Promise<void> {
 
   meRequest = (async () => {
     try {
-      const me = await api.fetchLauncherMe()
+      const me = await api.fetchCompanionMe()
       store.settings = me.settings
       store.siteRoster = me.guildRoster
       store.meFetchedAt = Date.now()

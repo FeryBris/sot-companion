@@ -1,7 +1,7 @@
 import { reactive, shallowRef } from 'vue';
 import { check as checkForUpdate, type Update } from '@tauri-apps/plugin-updater';
 import { relaunch } from '@tauri-apps/plugin-process';
-import { isSelfUpdateSupported, logClientEvent, openLauncherDownloadPage } from './api';
+import { isSelfUpdateSupported, logClientEvent, openCompanionDownloadPage } from './api';
 import { store } from './store';
 
 /**
@@ -33,7 +33,7 @@ export const availableUpdate = shallowRef<Update | null>(null);
 /** Best-effort breadcrumb into debug.json — a logging hiccup must never
  *  break the update flow it's trying to observe. */
 function logUpdateEvent(level: 'error' | 'info', message: string) {
-  logClientEvent(level, 'launcher_update', message).catch(() => {});
+  logClientEvent(level, 'companion_update', message).catch(() => {});
 }
 
 export async function initUpdater() {
@@ -61,7 +61,7 @@ export async function installUpdate() {
   const update = availableUpdate.value;
   if (!update) return;
   if (!updater.selfUpdateSupported) {
-    void openLauncherDownloadPage(store.apiBaseUrl);
+    void openCompanionDownloadPage(store.apiBaseUrl);
     return;
   }
   updater.state = 'downloading';
@@ -86,7 +86,7 @@ export async function installUpdate() {
     // entry debug.json ever gets, that silence is itself the diagnosis.
     await logClientEvent(
       'info',
-      'launcher_update',
+      'companion_update',
       'install downloaded, relaunching to hand off to installer'
     ).catch(() => {});
     await relaunch();

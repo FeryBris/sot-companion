@@ -1,5 +1,5 @@
 //! Turning the guild site's error responses into messages a player can act
-//! on (docs/FOREVER_PLAN.md, Launcher, step 4).
+//! on (docs/FOREVER_PLAN.md, SoT Companion, step 4).
 //!
 //! Before, every failure was just "HTTP 422 while syncing guild roster": the
 //! body that says *what* was wrong was thrown away, so a roster refused over
@@ -12,7 +12,7 @@ use reqwest::{Response, StatusCode};
 /// again (store.ts, isSignedOutError).
 pub const SIGNED_OUT_PREFIX: &str = "signed-out: ";
 
-/// What Sanctum answers for a missing or revoked bearer token. The launcher
+/// What Sanctum answers for a missing or revoked bearer token. SoT Companion
 /// API-key middleware answers 401 too, but with {"error": "Unauthorized"} -
 /// that one is a bad build, not a bad sign-in, and must not sign anyone out.
 const SANCTUM_UNAUTHENTICATED: &str = "Unauthenticated.";

@@ -19,7 +19,7 @@ import PageHelp from '../components/PageHelp.vue'
 
 // SoT Companion installs and updates only the guild's own SoT addons (the
 // website's list, filtered to SoT* by fetch_manifest). Everything else is the
-// player's, managed with CurseForge - docs/FOREVER_PLAN.md, Launcher, step 3.
+// player's, managed with CurseForge - docs/FOREVER_PLAN.md, SoT Companion, step 3.
 
 const gameName = computed(() => GAME_NAMES[store.settings.activeClient])
 const byName = (a: { name: string }, b: { name: string }) => a.name.localeCompare(b.name)

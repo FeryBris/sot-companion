@@ -19,7 +19,7 @@ import type {
   MyLootResponse,
   HomeOverview,
   LocalLoot,
-  LauncherMe,
+  CompanionMe,
   Settings,
   SyncableCombatLogSession,
   SyncableRaid,
@@ -43,8 +43,8 @@ export function setGamePathLinux(path: string): Promise<Settings> {
 
 /** Who is signed in on the site (officer, council, guild master) and its
  *  latest roster upload; the returned settings carry the updated flags. */
-export function fetchLauncherMe(): Promise<LauncherMe> {
-  return invoke('fetch_launcher_me')
+export function fetchCompanionMe(): Promise<CompanionMe> {
+  return invoke('fetch_companion_me')
 }
 
 /** An "Upload automatically" switch: a Sync page section, or Forever's live fights. */
@@ -52,7 +52,7 @@ export function setAutoUpload(section: 'characters' | 'roster' | 'fights', enabl
   return invoke('set_auto_upload', { section, enabled })
 }
 
-/** Switches the whole launcher to the other game - see Settings.activeClient. */
+/** Switches the whole Companion to the other game - see Settings.activeClient. */
 export function setActiveClient(client: GameClient): Promise<Settings> {
   return invoke('set_active_client', { client })
 }
@@ -178,7 +178,7 @@ export function logClientEvent(level: 'error' | 'warn' | 'info', context: string
 }
 
 /** Recent raids the SoTRaidLootSync addon has captured, each annotated
- *  with whether this launcher has already synced it — powers the Raids tab. */
+ *  with whether this Companion has already synced it — powers the Raids tab. */
 export function getCapturedRaids(): Promise<SyncableRaid[]> {
   return invoke('get_captured_raids')
 }
@@ -239,7 +239,7 @@ export function getLocalLoot(): Promise<LocalLoot> {
 
 /** Combat log session chunks captured so far this session (see
  *  src-tauri/src/combat_log_chunker.rs), each annotated with whether
- *  this launcher has already synced it — powers the Logs tab. */
+ *  this Companion has already synced it — powers the Logs tab. */
 export function getCapturedCombatSessions(): Promise<SyncableCombatLogSession[]> {
   return invoke('get_captured_combat_sessions')
 }
@@ -351,7 +351,7 @@ export function onGuildDataChanged(handler: () => void): Promise<UnlistenFn> {
 /** Opens the guild site's Discord sign-in page in the system browser. */
 export function startDiscordLogin(apiBaseUrl: string): Promise<void> {
   const site = new URL(apiBaseUrl)
-  site.pathname = '/launcher/connect'
+  site.pathname = '/companion/connect'
   site.search = ''
   return open(site.toString())
 }
@@ -377,11 +377,11 @@ export function openWowheadItem(wowheadId: number): Promise<void> {
   return open(`https://www.wowhead.com/wotlk/item=${wowheadId}`)
 }
 
-/** Opens the guild site's launcher download page — where isSelfUpdateSupported()
+/** Opens the guild site's Companion download page — where isSelfUpdateSupported()
  *  is false, App.vue links here instead of offering an in-app install. */
-export function openLauncherDownloadPage(apiBaseUrl: string): Promise<void> {
+export function openCompanionDownloadPage(apiBaseUrl: string): Promise<void> {
   const site = new URL(apiBaseUrl)
-  site.pathname = '/sot-launcher'
+  site.pathname = '/companion'
   site.search = ''
   return open(site.toString())
 }

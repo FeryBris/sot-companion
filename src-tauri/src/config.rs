@@ -18,7 +18,7 @@
 use crate::types::GameClient;
 use std::sync::atomic::{AtomicBool, Ordering};
 
-/// The main site's key - also what the self-updater sends (launcher
+/// The main site's key - also what the self-updater sends (Companion
 /// releases are published on the main site only).
 pub const API_KEY: &str = env!("SOT_API_KEY");
 const API_BASE_URL: &str = env!("SOT_API_BASE_URL");
@@ -48,7 +48,7 @@ pub fn active_client() -> GameClient {
     }
 }
 
-/// The active game's site API base, e.g. `https://sot.sk/api/launcher`.
+/// The active game's site API base, e.g. `https://sot.sk/api/companion`.
 pub fn api_base_url() -> &'static str {
     let url = match active_client() {
         GameClient::Wotlk => API_BASE_URL,
@@ -57,7 +57,7 @@ pub fn api_base_url() -> &'static str {
     url.trim_end_matches('/')
 }
 
-/// The active game's site launcher API key.
+/// The active game's site's SoT Companion API key.
 pub fn api_key() -> &'static str {
     match active_client() {
         GameClient::Wotlk => API_KEY,
@@ -81,7 +81,7 @@ pub fn client_name() -> &'static str {
     }
 }
 
-/// Headers for every request to the guild site: the launcher API key, and
+/// Headers for every request to the guild site: SoT Companion API key, and
 /// which game the request is for (`X-SoT-Client`). One site keeps both
 /// games' data apart by this header - an upload's own `client` field only
 /// exists in the Forever addons, so the header is the one signal every
@@ -92,7 +92,7 @@ pub fn api_headers() -> reqwest::header::HeaderMap {
         headers.insert("X-API-KEY", value);
     }
     headers.insert("X-SoT-Client", reqwest::header::HeaderValue::from_static(client_name()));
-    // Which Companion it is - the site lists old versions (Admin > Launcher > Companions).
+    // Which Companion it is - the site lists old versions (Admin > Companion > Companions).
     headers.insert(
         "X-SoT-Version",
         reqwest::header::HeaderValue::from_static(env!("CARGO_PKG_VERSION")),

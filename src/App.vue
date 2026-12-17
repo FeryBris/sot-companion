@@ -39,7 +39,7 @@ type Tab = AppPage;
 const tab = toRef(navigation, 'page');
 const appVersion = ref('');
 
-// Without this, a launcher left open across a release only learns about it
+// Without this, a Companion left open across a release only learns about it
 // on next restart — most players just leave it running in the tray. 30min
 // catches a new release within a session without hammering the update server.
 const UPDATE_CHECK_INTERVAL_MS = 30 * 60 * 1000;
@@ -265,7 +265,7 @@ onUnmounted(() => {
             }}</template>
           </button>
           <div v-if="!updater.selfUpdateSupported" class="update-notice">
-            This install can't auto-update — opens sot.sk/sot-launcher to download it manually.
+            This install can't auto-update — opens sot.sk/companion to download it manually.
           </div>
           <!-- The user clicked this button, so its failure belongs right here. -->
           <div v-if="updater.installError" class="update-install-error" :title="updater.installError">

@@ -71,7 +71,7 @@ const ignoredRows = computed(() => rows.value.filter((r) => r.ignored))
 /** Discards the saved checkpoint and reprocesses the whole current combat
  *  log as historical backlog - see api.reprocessCombatLog's doc comment
  *  for why this needs a manual trigger (a checkpoint saved by an older
- *  launcher build otherwise silently blocks it forever). */
+ *  Companion build otherwise silently blocks it forever). */
 async function reprocess() {
   reprocessing.value = true
   reprocessError.value = ''

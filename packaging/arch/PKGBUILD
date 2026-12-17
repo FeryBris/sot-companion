@@ -5,19 +5,19 @@
 # into a native pacman package. pkgver is rewritten by CI (see that
 # workflow's build-arch job) to match the release being built; the value
 # below is just a placeholder.
-pkgname=sotlauncher
+pkgname=sot-companion
 pkgver=0.0.0
 pkgrel=1
-pkgdesc="Desktop launcher for the guild: syncs addons/WTF files and launches WoW"
+pkgdesc="SoT Companion: the guild's SoT addons, characters, raids and boss fights for the website"
 arch=('x86_64')
 url="https://sot.sk"
 license=('custom')
 depends=('webkit2gtk-4.1' 'gtk3' 'libappindicator-gtk3')
 options=('!strip')
-source=("sotlauncher.deb")
+source=("sot-companion.deb")
 sha256sums=('SKIP')
 
 package() {
-  ar x "${srcdir}/sotlauncher.deb"
+  ar x "${srcdir}/sot-companion.deb"
   tar -xf data.tar.* -C "${pkgdir}"
 }

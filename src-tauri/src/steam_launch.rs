@@ -62,7 +62,7 @@ pub fn run_id(appid: u32) -> u64 {
 
 /// Battle.net's launch code for the game in `exe_dir`, from the
 /// `.flavor.info` Blizzard writes next to Wow.exe. None: not a Battle.net
-/// game the launcher knows how to start (Steam then only opens Battle.net).
+/// game SoT Companion knows how to start (Steam then only opens Battle.net).
 pub fn battlenet_launch_code(exe_dir: &Path) -> Option<&'static str> {
     let flavor = std::fs::read_to_string(exe_dir.join(".flavor.info")).ok()?;
     flavor.contains("wowf").then_some("WoWF")

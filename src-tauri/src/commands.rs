@@ -100,7 +100,7 @@ pub struct SyncableCombatLogSession {
 }
 
 /// Whatever completed session chunks the combat-log watcher has captured
-/// since the launcher started (or since the watched game folder last
+/// since SoT Companion started (or since the watched game folder last
 /// changed), each annotated with sync/ignore status — covers the frontend
 /// having missed the combat-log-session-completed event (e.g. it wasn't
 /// mounted yet), same as get_captured_raids does for raids.
@@ -131,7 +131,7 @@ pub fn get_captured_combat_sessions(
 }
 
 /// Marks (or unmarks) a captured combat session as ignored — purely local
-/// to this launcher install, doesn't touch anything on the website. Mirrors
+/// to this Companion install, doesn't touch anything on the website. Mirrors
 /// set_raid_ignored.
 #[tauri::command]
 pub fn set_combat_session_ignored(
@@ -411,7 +411,7 @@ pub fn upload_forever_fights(app: AppHandle, keys: Option<Vec<String>>) {
     crate::forever_fight_queue::release(&app, keys);
 }
 
-/// Switches the whole launcher to `client` (see Settings::switch_client) and
+/// Switches the whole Companion to `client` (see Settings::switch_client) and
 /// re-points the watchers at that game's folder.
 #[tauri::command]
 pub fn set_active_client(app: AppHandle, client: GameClient) -> Result<Settings, String> {
@@ -611,7 +611,7 @@ pub async fn fetch_manifest(
 }
 
 /// The active game's addon list: the website keeps one list per game, and
-/// without `client` it answers with WotLK's (what launchers from before
+/// without `client` it answers with WotLK's (what Companions from before
 /// Forever support expect).
 async fn fetch_manifest_inner(app: &AppHandle, state: &State<'_, AppState>) -> Result<Manifest, String> {
     let client = settings::load_settings(app)?.active_client;
@@ -1094,7 +1094,7 @@ pub struct SyncableRaid {
     /// True if a successful "raid" sync_log entry already exists for this
     /// raid_id — lets the Raids view show it as already-synced instead of
     /// silently vanishing (SoTRaidLootSyncDB itself has no notion of sync
-    /// status, only the launcher's own sync_log does).
+    /// status, only SoT Companion's own sync_log does).
     pub already_synced: bool,
     /// True if the user has explicitly hidden this raid (see
     /// ignored_raids) — e.g. a pug/alt run HeadCount happened to finalize
@@ -1104,7 +1104,7 @@ pub struct SyncableRaid {
 
 /// Lists raids the SoTRaidLootSync addon has captured (recent ones only —
 /// see that addon's own age window), each annotated with whether this
-/// launcher has already successfully synced it. Empty covers "addon not
+/// Companion has already successfully synced it. Empty covers "addon not
 /// installed" and "nothing captured yet" alike — neither is an error for
 /// the Raids view, which just wants to know what's available.
 #[tauri::command]
@@ -1138,7 +1138,7 @@ pub fn get_captured_raids(app: AppHandle) -> Result<Vec<SyncableRaid>, String> {
 }
 
 /// Marks (or unmarks) a captured raid as ignored — purely local to this
-/// launcher install, doesn't touch anything on the website.
+/// Companion install, doesn't touch anything on the website.
 #[tauri::command]
 pub fn set_raid_ignored(app: AppHandle, raid_id: String, ignored: bool) -> Result<(), String> {
     let result = crate::ignored_raids::set_raid_ignored(&app, &raid_id, ignored);
@@ -1475,7 +1475,7 @@ struct PairUser {
     is_officer: bool,
 }
 
-/// Exchanges a one-time pairing code (from the sot-launcher://pair deep
+/// Exchanges a one-time pairing code (from the sot-companion://pair deep
 /// link) for a personal API token. Shared by the pair_with_code command and
 /// the deep-link handler in lib.rs, since the OS can deliver the URL either
 /// way depending on whether the app was already running.
@@ -1586,10 +1586,10 @@ struct MeUser {
     can_upload_logs: Option<bool>,
 }
 
-/// What fetch_launcher_me hands the frontend: the updated settings and the
+/// What fetch_companion_me hands the frontend: the updated settings and the
 /// site's latest guild roster upload (`uploadedAt`, `readAt`, `uploadedBy`).
 #[derive(serde::Serialize)]
-pub struct LauncherMe {
+pub struct CompanionMe {
     settings: Settings,
     #[serde(rename = "guildRoster")]
     guild_roster: Option<serde_json::Value>,
@@ -1600,7 +1600,7 @@ pub struct LauncherMe {
 /// not only at pairing, so a promotion or a new guild master shows without
 /// signing in again.
 #[tauri::command]
-pub async fn fetch_launcher_me(app: AppHandle, state: State<'_, AppState>) -> Result<LauncherMe, String> {
+pub async fn fetch_companion_me(app: AppHandle, state: State<'_, AppState>) -> Result<CompanionMe, String> {
     let result = async {
         let token = crate::keychain::get_token()
             .filter(|t| !t.is_empty())
@@ -1640,10 +1640,10 @@ pub async fn fetch_launcher_me(app: AppHandle, state: State<'_, AppState>) -> Re
         if was_blocked && !s.not_guild_member {
             crate::forever_fight_queue::upload_pending(&app);
         }
-        Ok(LauncherMe { settings: s, guild_roster: body.guild_roster })
+        Ok(CompanionMe { settings: s, guild_roster: body.guild_roster })
     }
     .await;
-    crate::debug_log::log_on_err(&app, "fetch_launcher_me", result)
+    crate::debug_log::log_on_err(&app, "fetch_companion_me", result)
 }
 
 /// An "Upload automatically" switch: the Sync page's sections ("characters",

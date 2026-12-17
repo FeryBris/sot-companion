@@ -5,7 +5,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 use tauri::{AppHandle, Manager};
 
 /// Oldest entries are dropped past this so the log file never grows
-/// unbounded over the launcher's lifetime — plenty to cover "why didn't
+/// unbounded over SoT Companion's lifetime — plenty to cover "why didn't
 /// last night's raid sync" without needing rotation.
 const MAX_ENTRIES: usize = 200;
 

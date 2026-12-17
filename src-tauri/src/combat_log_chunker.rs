@@ -1,5 +1,5 @@
 // Groups raw WoWCombatLog.txt lines into one whole-session, boundary-safe
-// upload per real play session — the launcher's half of the redesign that
+// upload per real play session — SoT Companion's half of the redesign that
 // replaced per-encounter auto-sync (see combat_log_watcher.rs's own module
 // doc comment for the rest of the story). Deliberately much simpler than
 // the SessionTracker/CombatSession/PlayerStats machinery this replaced:
@@ -108,7 +108,7 @@ impl ChunkBuilder {
     fn new(start_ms: i64) -> Self {
         Self {
             // Deterministic from the chunk's own start timestamp, not an
-            // in-memory counter that resets every launcher restart - a
+            // in-memory counter that resets every Companion restart - a
             // "sync this"/"ignore this" decision keyed by session_id needs
             // the SAME chunk to keep the same ID if this ever gets
             // reprocessed (e.g. an app restart mid-chunk, or

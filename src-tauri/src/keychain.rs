@@ -17,19 +17,30 @@
 
 use crate::types::GameClient;
 
-const SERVICE: &str = "gg.sotlauncher";
+const SERVICE: &str = "sk.sot.companion";
 
 /// The entry for the site the active game talks to.
 fn entry() -> Option<keyring::Entry> {
+    entry_in(SERVICE)
+}
+
+fn entry_in(service: &str) -> Option<keyring::Entry> {
     let account = match crate::config::active_client() {
         GameClient::Forever if crate::config::forever_has_own_site() => "discord_token_forever",
         _ => "discord_token",
     };
-    keyring::Entry::new(SERVICE, account).ok()
+    keyring::Entry::new(service, account).ok()
 }
 
+/// The token; the first time after the rename it is still under the old
+/// app's name (old_name.rs) and is copied over.
 pub fn get_token() -> Option<String> {
-    entry()?.get_password().ok()
+    if let Some(token) = entry()?.get_password().ok() {
+        return Some(token);
+    }
+    let token = entry_in(crate::old_name::OLD_IDENTIFIER)?.get_password().ok()?;
+    let _ = set_token(&token);
+    Some(token)
 }
 
 pub fn set_token(token: &str) -> Result<(), String> {

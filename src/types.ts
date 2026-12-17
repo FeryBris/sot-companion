@@ -69,10 +69,10 @@ export interface Settings {
   /** Per-account sync bookkeeping, keyed by WTF/Account/<name> - only ever
    *  has an entry for an account that's been pushed/pulled at least once. */
   wtfAccountSync: Record<string, WtfAccountSyncState>
-  /** When on, debug.json records every action the launcher takes, not just
+  /** When on, debug.json records every action SoT Companion takes, not just
    *  errors — see Settings > Sync Logs' "Log everything" checkbox. */
   verboseLogging: boolean
-  /** The game the launcher is showing. The per-game fields above (game
+  /** The game SoT Companion is showing. The per-game fields above (game
    *  paths, launch command, addonEnabled, wtfAccountSync) always hold THIS
    *  game's values; the other game's sit in storedProfiles (Rust:
    *  Settings::switch_client). */
@@ -350,7 +350,7 @@ export interface FormattedDate {
   [key: string]: unknown
 }
 
-/** Website's ItemResource shape, as returned by /api/launcher/my-loot. */
+/** Website's ItemResource shape, as returned by /api/companion/my-loot. */
 export interface MyLootItem {
   id: number
   wowheadId: number
@@ -528,7 +528,7 @@ export interface DebugLogEntry {
 /** One raid the SoTRaidLootSync addon has captured (recent ones only —
  *  see that addon's own age window). raidJson/lootJson are opaque JSON
  *  strings (HeadCount's and RCLootCouncil's own export formats) — the
- *  launcher never parses their contents beyond what's needed to show a
+ *  Companion never parses their contents beyond what's needed to show a
  *  human-readable summary, the website's importers own that. lootJson is
  *  null for a raid with no RCLootCouncil data, which is a normal case. */
 export interface SyncableRaid {
@@ -704,7 +704,7 @@ export interface GuildSyncData {
   professions: GuildSyncProfessions
   updatedAt: number
   /** Which local WTF/Account/<name> folder this character was read from —
-   *  a launcher-local concern (never sent to the website), used so Home can
+   *  a Companion-local concern (never sent to the website), used so Home can
    *  show which WoW account each character belongs to when a player has
    *  more than one under this install. */
   account: string
@@ -719,7 +719,7 @@ export interface SiteGuildRoster {
   uploadedBy: string | null
 }
 
-export interface LauncherMe {
+export interface CompanionMe {
   settings: Settings
   guildRoster: SiteGuildRoster | null
 }

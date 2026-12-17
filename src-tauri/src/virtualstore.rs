@@ -3,12 +3,12 @@
 //! hidden per-user shadow copy (%LOCALAPPDATA%\VirtualStore\...) instead
 //! of the real location, whenever that app isn't running elevated - and
 //! for that same process, reads for that path then transparently come
-//! back from the shadow copy too. This launcher is a modern, manifested
+//! back from the shadow copy too. This Companion is a modern, manifested
 //! exe, so it's never subject to this itself - it always sees the real
 //! path. But WoW's own (old, unmanifested) 3.3.5a client very much still
 //! gets virtualized when installed under Program Files without being run
 //! as admin, which is a common enough default install location that the
-//! launcher would otherwise regularly end up reading a stale/empty real
+//! Companion would otherwise regularly end up reading a stale/empty real
 //! WTF/Account path while the actual fresh SavedVariables data sits
 //! invisibly in the shadow copy instead.
 //!

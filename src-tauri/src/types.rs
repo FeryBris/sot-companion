@@ -41,7 +41,7 @@ pub struct WtfSyncStatus {
 
 /// One cloud-known WTF account backup, from GET /wtf-sync/accounts — unlike
 /// WtfSyncStatus (one specific account's status) this is the full list, so
-/// the launcher can offer a Pull for an account backed up from another
+/// SoT Companion can offer a Pull for an account backed up from another
 /// device that hasn't logged into this one yet (its WTF/Account/<name>
 /// folder wouldn't exist locally, so list_wtf_accounts() alone can't find it).
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -175,7 +175,7 @@ pub struct Settings {
     pub is_officer: bool,
     /// The council (the site's `view-council` permission) and the guild
     /// master (a member character at rank 0), as of the last GET /me
-    /// (fetch_launcher_me) - the Sync → Guild roster tab is theirs.
+    /// (fetch_companion_me) - the Sync → Guild roster tab is theirs.
     #[serde(default)]
     pub is_council: bool,
     #[serde(default)]
@@ -221,7 +221,7 @@ pub struct Settings {
     /// errors (which always log regardless of this).
     #[serde(default)]
     pub verbose_logging: bool,
-    /// Which game the launcher is showing. Everything above that belongs to
+    /// Which game SoT Companion is showing. Everything above that belongs to
     /// one game (game paths, launch command, addon choices, WTF sync state)
     /// always holds the ACTIVE game's values; the other game's values sit in
     /// `stored_profiles` until `switch_client` swaps them back. Keeping the
@@ -234,7 +234,7 @@ pub struct Settings {
     pub stored_profiles: std::collections::HashMap<GameClient, GameProfile>,
     /// False until the player has picked a game on the first-open picker
     /// (App.vue: GamePicker). Any later switch keeps it true, and the game
-    /// last switched to is the one the launcher opens with.
+    /// last switched to is the one SoT Companion opens with.
     #[serde(default)]
     pub client_chosen: bool,
 }
@@ -365,8 +365,8 @@ impl Settings {
     }
 }
 
-/// One entry in `Interface/AddOns/.sotlauncher.json` — the single file that
-/// records everything the launcher knows about every addon folder, managed
+/// One entry in `Interface/AddOns/.sotcompanion.json` — the single file that
+/// records everything SoT Companion knows about every addon folder, managed
 /// or not. Rewritten in full on every sync and every state refresh.
 #[derive(Debug, Clone, Serialize, Deserialize, Default)]
 #[serde(rename_all = "camelCase")]
@@ -405,7 +405,7 @@ pub struct AddonStateEntry {
     /// True if this addon's folders currently live in Interface/.DeletedAddons
     /// (soft-deleted — recoverable via Restore, or purged via Delete Forever).
     /// A separate flag from `disabled` (rather than folding it into one
-    /// enum) so existing .sotlauncher.json files from before this field
+    /// enum) so existing .sotcompanion.json files from before this field
     /// existed keep working unchanged — everything just defaults to false.
     #[serde(default)]
     pub deleted: bool,
@@ -517,7 +517,7 @@ pub struct GuildSyncEquipment {
 /// used to be here was silently discarding every one of these fields on
 /// deserialization (missing Option<T>/#[serde(default)] fields just come
 /// back None/empty instead of erroring), so talents were empty both in
-/// the launcher's own display and in what got synced to the website.
+/// SoT Companion's own display and in what got synced to the website.
 ///
 /// `first_tree`/`second_tree` name whichever tree has the most points in
 /// that loadout, for display — but WotLK dual spec means each of
@@ -751,7 +751,7 @@ pub struct SyncLogEntry {
 }
 
 /// Parsed straight from the SoTCharacterSync addon's SavedVariables JSON blob.
-/// Used unchanged both to display in the launcher and as the sync-to-web
+/// Used unchanged both to display in SoT Companion and as the sync-to-web
 /// payload — see `guild_sync::read_guild_sync_data`.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
