@@ -1,0 +1,17 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "sot-companion",
+  "bundle": {
+    "linux": {
+      "deb": {
+        "desktopTemplate": "linux/sot-companion.desktop",
+        "conflicts": ["so-t-launcher", "so-t-companion"],
+        "replaces": ["so-t-launcher", "so-t-companion"]
+      },
+      "rpm": {
+        "desktopTemplate": "linux/sot-companion.desktop",
+        "obsoletes": ["so-t-launcher", "so-t-companion"]
+      }
+    }
+  }
+}
