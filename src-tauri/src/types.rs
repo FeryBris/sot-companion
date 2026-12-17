@@ -429,6 +429,9 @@ pub struct InstalledState {
     pub addons: std::collections::HashMap<String, AddonStateEntry>,
     /// wtf file name -> sha256 currently on disk (absent if the file doesn't exist)
     pub wtf_files: std::collections::HashMap<String, String>,
+    /// Manifest addons whose folder is a git checkout (a developer's game
+    /// folder): sync never touches them.
+    pub dev_checkouts: Vec<String>,
 }
 
 #[derive(Debug, Clone, Serialize)]

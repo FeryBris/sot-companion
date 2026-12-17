@@ -164,6 +164,8 @@ export interface InstalledState {
   addons: Record<string, AddonStateEntry>
   /** addon/wtf name -> sha256 currently on disk */
   wtfFiles: Record<string, string>
+  /** Manifest addons whose folder is a git checkout (a developer's game folder): sync leaves them alone. */
+  devCheckouts?: string[]
 }
 
 export interface SyncProgress {

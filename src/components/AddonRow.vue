@@ -1,6 +1,15 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { confirmDelete, confirmDisable, deleteAddonNow, isAddonWanted, isNewerInstalled, setAddonEnabled, store } from '../store'
+import {
+  confirmDelete,
+  confirmDisable,
+  deleteAddonNow,
+  isAddonWanted,
+  isDevCheckout,
+  isNewerInstalled,
+  setAddonEnabled,
+  store,
+} from '../store'
 import type { AddonEntry } from '../types'
 
 const props = defineProps<{ addon: AddonEntry }>()
@@ -13,7 +22,9 @@ const installed = computed(() => store.installed?.addons[props.addon.name])
 // sha256 is what actually decides whether a sync would re-download this addon
 // (see sync_addons in Rust); the .toc "version" is separate, author-controlled
 // text that doesn't always get bumped, so it's shown but not used for this check.
-const status = computed<'synced' | 'pending' | 'newer' | 'removing' | 'off'>(() => {
+const status = computed<'synced' | 'pending' | 'newer' | 'dev' | 'removing' | 'off'>(() => {
+  // A git checkout (the developer's game folder): sync never touches it.
+  if (isDevCheckout(props.addon)) return 'dev'
   if (wanted.value) {
     // Never an "update" to an older version (see isNewerInstalled).
     if (isNewerInstalled(props.addon, installed.value)) return 'newer'
@@ -37,6 +48,7 @@ const statusLabel: Record<typeof status.value, string> = {
   synced: 'Synced',
   pending: 'Pending',
   newer: 'Newer installed',
+  dev: 'Dev copy',
   removing: 'Will disable',
   off: 'Off',
 }
@@ -74,7 +86,12 @@ async function onDelete() {
       </div>
     </div>
     <div class="row-actions">
-      <span class="badge" :class="status">{{ statusLabel[status] }}</span>
+      <span
+        class="badge"
+        :class="status"
+        :title="status === 'dev' ? 'A git checkout (your working copy) - SoT Companion never installs over it' : undefined"
+        >{{ statusLabel[status] }}</span
+      >
       <button v-if="installed" class="delete-btn" title="Delete (moves to Trash)" @click.stop.prevent="onDelete">✕</button>
     </div>
   </label>
@@ -170,6 +187,10 @@ async function onDelete() {
 
 .badge.pending {
   color: var(--accent-strong);
+}
+
+.badge.dev {
+  color: var(--text-dim);
 }
 
 .badge.removing {

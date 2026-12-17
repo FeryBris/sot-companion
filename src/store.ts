@@ -1269,8 +1269,13 @@ export function isNewerInstalled(addon: AddonEntry, installed: AddonStateEntry |
 }
 
 /** A sync would download this addon. */
+/** The addon's folder is a git checkout - the developer's working copy, never installed over. */
+export function isDevCheckout(addon: AddonEntry): boolean {
+  return !!store.installed?.devCheckouts?.includes(addon.name)
+}
+
 function needsDownload(addon: AddonEntry, installed: AddonStateEntry | undefined): boolean {
-  if (isNewerInstalled(addon, installed)) return false
+  if (isDevCheckout(addon) || isNewerInstalled(addon, installed)) return false
   return !installed || installed.disabled || !installed.filesPresent || installed.sha256 !== addon.sha256
 }
 

@@ -60,6 +60,16 @@ fn is_dev_checkout(game_path: &str, folder: &str) -> bool {
     }
 }
 
+/// An addon's folders in a dev checkout (is_dev_checkout). Its manifest
+/// name is no folder ("SoT EPGP" is SoT_EPGP), so this checks the name, the
+/// name with underscores and the folders it was installed into - the name
+/// alone let sync unpack SoT_EPGP and SoT_Guild over the repo's files.
+fn addon_in_dev_checkout(game_path: &str, name: &str, files: &[String]) -> bool {
+    is_dev_checkout(game_path, name)
+        || is_dev_checkout(game_path, &name.replace(' ', "_"))
+        || files.iter().any(|folder| is_dev_checkout(game_path, folder))
+}
+
 fn addon_dir_for(game_path: &str) -> PathBuf {
     PathBuf::from(game_path).join("Interface").join("AddOns")
 }
@@ -519,7 +529,19 @@ pub fn get_installed_state(app: Option<&AppHandle>, game_path: &str, manifest: &
         }
     }
 
-    InstalledState { addons: addons_map, wtf_files }
+    // Manifest addons a sync leaves alone (a dev checkout), so the page
+    // doesn't keep offering to install them.
+    let dev_checkouts = manifest
+        .addons
+        .iter()
+        .filter(|a| {
+            let files = addons_map.get(&a.name).map(|e| e.files.as_slice()).unwrap_or(&[]);
+            addon_in_dev_checkout(game_path, &a.name, files)
+        })
+        .map(|a| a.name.clone())
+        .collect();
+
+    InstalledState { addons: addons_map, wtf_files, dev_checkouts }
 }
 
 /// Moves a tracked addon (managed or custom) between Interface/AddOns and
@@ -669,7 +691,8 @@ pub async fn sync_addons(
     let manifest_names: HashSet<&str> = addons.iter().map(|a| a.name.as_str()).collect();
 
     for (idx, addon) in addons.iter().enumerate() {
-        if is_dev_checkout(game_path, &addon.name) {
+        let prev_files = by_name.get(&addon.name).map(|e| e.files.clone()).unwrap_or_default();
+        if addon_in_dev_checkout(game_path, &addon.name, &prev_files) {
             crate::debug_log::info(app, "sync_addons", &format!("{} left alone: its folder is a git checkout (development)", addon.name));
             result.skipped.push(addon.name.clone());
             emit_progress(app, &addon.name, "done", idx + 1, total, Some("git checkout, left alone".to_string()));
@@ -752,14 +775,6 @@ pub async fn sync_addons(
             continue;
         }
 
-        // Clean up the previous enabled copy's files first, in case the new
-        // zip dropped a folder the old one had (otherwise it'd be orphaned).
-        if let Some(prev) = &prev {
-            if !prev.disabled && !prev.deleted {
-                remove_addon_files(&addon_dir, &prev.files);
-            }
-        }
-
         emit_progress(app, &addon.name, "downloading", idx + 1, total, None);
         let tmp_zip = std::env::temp_dir().join(format!("sotgl-{}.zip", sanitize_filename(&addon.name)));
         if let Err(e) = download_to_file(&addon.url, &tmp_zip).await {
@@ -785,6 +800,26 @@ pub async fn sync_addons(
             }
         }
 
+        // The zip's own folders, for an addon first installed by hand into
+        // a dev checkout (no state entry naming its folder yet).
+        let incoming_names = list_zip_top_level(&tmp_zip).unwrap_or_default();
+        if incoming_names.iter().any(|folder| is_dev_checkout(game_path, folder)) {
+            let _ = std::fs::remove_file(&tmp_zip);
+            crate::debug_log::info(app, "sync_addons", &format!("{} left alone: its folder is a git checkout (development)", addon.name));
+            result.skipped.push(addon.name.clone());
+            emit_progress(app, &addon.name, "done", idx + 1, total, Some("git checkout, left alone".to_string()));
+            continue;
+        }
+
+        // Clean up the previous enabled copy's files first, in case the new
+        // zip dropped a folder the old one had (otherwise it'd be orphaned).
+        // Only now that the new zip is verified, so a failed download keeps it.
+        if let Some(prev) = &prev {
+            if !prev.disabled && !prev.deleted {
+                remove_addon_files(&addon_dir, &prev.files);
+            }
+        }
+
         // A custom addon is keyed by whatever its .toc Title happens to be,
         // which often doesn't exactly match the manifest's configured name
         // for the same addon — so without this check, extracting below
@@ -797,7 +832,7 @@ pub async fn sync_addons(
         // Peeking the zip's own folder names BEFORE writing anything lets
         // any other active, tracked entry that owns one of them get moved
         // to Trash first, instead of silently destroyed.
-        if let Ok(incoming_names) = list_zip_top_level(&tmp_zip) {
+        {
             let incoming: HashSet<&str> = incoming_names.iter().map(String::as_str).collect();
             let colliding: Vec<String> = by_name
                 .iter()
@@ -868,7 +903,7 @@ pub async fn sync_addons(
                 && !e.disabled
                 && !e.deleted
                 && !manifest_names.contains(name.as_str())
-                && !is_dev_checkout(game_path, name)
+                && !addon_in_dev_checkout(game_path, name, &e.files)
         })
         .map(|(name, _)| name.clone())
         .collect();
