@@ -501,17 +501,41 @@ pub fn get_api_base_url() -> &'static str {
 }
 
 /// Whether `downloadAndInstall()` can actually succeed here. Windows
-/// (NSIS) and macOS (.app.tar.gz) installs always support Tauri's
-/// self-updater; on Linux only an AppImage does, since it works by
-/// replacing the running binary in place — a .deb/.rpm/pacman install
-/// lives under /usr/bin, owned by root, so that overwrite fails with a
-/// read-only/permission error instead. The frontend uses this to offer a
-/// manual download link there rather than a button that's doomed to fail.
+/// (NSIS) and macOS always support Tauri's self-updater. On Linux an
+/// AppImage replaces itself in place; a .deb or .rpm install gets the signed
+/// package from the feed (linux-x86_64-deb / -rpm) and the updater installs
+/// it with `dpkg -i` / `rpm -U` behind pkexec (the system's password
+/// prompt) - but only when the running binary really belongs to such a
+/// package: the Arch package is repackaged from the .deb (bundle type deb)
+/// with no dpkg to install one. Anything else gets the download page.
 #[tauri::command]
 pub fn is_self_update_supported() -> bool {
     #[cfg(target_os = "linux")]
     {
-        std::env::var_os("APPIMAGE").is_some()
+        use tauri::utils::{config::BundleType, platform::bundle_type};
+
+        if std::env::var_os("APPIMAGE").is_some() {
+            return true;
+        }
+        let Ok(exe) = std::env::current_exe() else {
+            return false;
+        };
+        // The package manager that owns this binary: `dpkg -S` / `rpm -qf`
+        // succeed only for a file one of its packages installed.
+        let owned_by = |cmd: &str, arg: &str| {
+            std::process::Command::new(cmd)
+                .arg(arg)
+                .arg(&exe)
+                .stdout(std::process::Stdio::null())
+                .stderr(std::process::Stdio::null())
+                .status()
+                .is_ok_and(|status| status.success())
+        };
+        match bundle_type() {
+            Some(BundleType::Deb) => owned_by("dpkg", "-S"),
+            Some(BundleType::Rpm) => owned_by("rpm", "-qf"),
+            _ => false,
+        }
     }
     #[cfg(not(target_os = "linux"))]
     {
