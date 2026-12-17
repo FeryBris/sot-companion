@@ -1,4 +1,4 @@
-# SoT Launcher
+# SoT Companion
 
 Desktop launcher for the Stalkers of Time WoW guild — syncs addons and
 WTF/SavedVariables files, self-updates, and launches the game.
