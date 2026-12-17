@@ -48,6 +48,14 @@ export async function checkUpdate() {
     availableUpdate.value = update?.available ? update : null;
     updater.checkError = '';
   } catch (e) {
+    // The latest release has no update file for this system (e.g. Windows
+    // uploaded, Linux not yet): nothing to install, so no update - not an error.
+    if (String(e).includes('None of the fallback platforms')) {
+      logUpdateEvent('info', `no update for this system in the latest release: ${e}`);
+      availableUpdate.value = null;
+      updater.checkError = '';
+      return;
+    }
     console.error('[updater] check failed:', e);
     logUpdateEvent('error', `check failed: ${e}`);
     updater.checkError = String(e);
