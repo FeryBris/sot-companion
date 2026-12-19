@@ -49,8 +49,10 @@ const hasRosterTab = computed(
 // Raids: officers (as the Raids page). Logs: Forever's boss fights.
 const hasRaidsTab = computed(() => store.settings.isOfficer && supports('raids'));
 const hasLogsTab = computed(() => supports('combatLogs') && store.settings.activeClient === 'forever');
-// Gear: other members' gear SoT read by inspecting them (Forever).
-const hasGearTab = computed(() => hasCharacterAddon.value && store.settings.activeClient === 'forever');
+// Gear: other members' gear SoT_Guild (the guild master's) read by inspecting them (Forever).
+const hasGearTab = computed(
+  () => store.settings.activeClient === 'forever' && (store.inspectedGear?.members.length ?? 0) > 0
+);
 const visibleTabs = computed<SyncTab[]>(() => [
   ...(hasCharacterAddon.value ? (['characters'] as const) : []),
   ...(hasGearTab.value ? (['gear'] as const) : []),
@@ -178,7 +180,7 @@ function isoAgo(iso: string | null | undefined): string {
         </p>
         <h3>Gear (inspected members)</h3>
         <p>
-          Forever: the guild members SoT inspected near you, with their spec, talents and gear, when
+          Guild master: the guild members SoT_Guild inspected near you, with their spec, talents and gear, when
           and by whom. It's uploaded with your characters; the last column says what the website did
           with the gear. Click a talent count to copy the talent string.
         </p>
@@ -409,7 +411,7 @@ function isoAgo(iso: string | null | undefined): string {
       </div>
       <p v-if="lastGearUpload?.error" class="hint error">{{ lastGearUpload.error }}</p>
       <p class="hint">
-        SoT inspects guild members near you (in your group, your target, the one under your mouse)
+        SoT_Guild inspects guild members near you (in your group, your target, the one under your mouse)
         once a day, out of combat, and saves their gear when you log out. It's uploaded with your
         characters, so the website also shows the gear of members who don't use SoT Companion. A
         member's own upload always wins. In game: <code>/sot inspect on</code> or <code>off</code>.

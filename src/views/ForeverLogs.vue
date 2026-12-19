@@ -301,8 +301,9 @@ function statusText(f: ForeverFight): string {
         <PageHelp title="Logs">
           <h3>What's here</h3>
           <p>
-            Every boss pull in a raid or dungeon, read live from your combat log. The SoT addon
-            turns combat logging on inside instances, so there's nothing to switch on.
+            Every boss pull in a raid or dungeon, read live from your combat log. Want to record
+            logs? Install the <strong>SoT_Logs</strong> addon (Addons page): it turns combat logging
+            on inside instances. Or type <code>/combatlog</code> yourself.
           </p>
           <p>
             A card per run - one trip through a dungeon or raid - newest first, with its kills,
