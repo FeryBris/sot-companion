@@ -188,7 +188,7 @@ function state(row: Row): { text: string; tone: string } {
 
     <p v-if="!loading && !rows.length && !loadError" class="empty">
       Nothing recorded yet. SoT records a raid by itself and it shows here once it's finished
-      (or after /sotraid end) and you've logged out or reloaded.
+      (or after /sot raid end) and you've logged out or reloaded.
     </p>
 
     <template v-for="group in [

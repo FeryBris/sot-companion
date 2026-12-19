@@ -97,7 +97,7 @@ function state(r: RecordedRaid): { text: string; tone: string } {
     <p v-if="loadError" class="empty error">{{ loadError }}</p>
     <p v-else-if="!loading && !raids.length" class="empty">
       No raids recorded yet. On Forever, SoT records a raid by itself and lists it here once it's
-      finished (or after /sotraid end) and you've logged out or reloaded.
+      finished (or after /sot raid end) and you've logged out or reloaded.
     </p>
 
     <div v-else class="raid-list">
