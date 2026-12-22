@@ -61,19 +61,11 @@ export interface Settings {
   /** Desktop notifications (notifications.ts) are on unless this is set. */
   notificationsOff: boolean
   autoUploadRosterOff: boolean
-  /** Applies to every detected WTF/Account/<name> folder, not just one —
-   *  each account syncs to its own cloud slot rather than picking one as
-   *  "the" account (see the Settings Backup dialog). */
-  wtfSyncAutoPull: boolean
-  wtfSyncAutoPush: boolean
-  /** Per-account sync bookkeeping, keyed by WTF/Account/<name> - only ever
-   *  has an entry for an account that's been pushed/pulled at least once. */
-  wtfAccountSync: Record<string, WtfAccountSyncState>
   /** When on, debug.json records every action SoT Companion takes, not just
    *  errors — see Settings > Sync Logs' "Log everything" checkbox. */
   verboseLogging: boolean
   /** The game SoT Companion is showing. The per-game fields above (game
-   *  paths, launch command, addonEnabled, wtfAccountSync) always hold THIS
+   *  paths, launch command, addonEnabled) always hold THIS
    *  game's values; the other game's sit in storedProfiles (Rust:
    *  Settings::switch_client). */
   activeClient: GameClient
@@ -91,53 +83,6 @@ export interface GameProfile {
   gamePathLinux: string | null
   launchCommand: string | null
   addonEnabled: Record<string, boolean>
-  wtfAccountSync: Record<string, WtfAccountSyncState>
-}
-
-/** Per-account WTF sync bookkeeping — see Settings.wtfAccountSync. */
-export interface WtfAccountSyncState {
-  lastSyncedFingerprint: string | null
-  lastKnownRemoteUpdatedAt: number | null
-  lastSyncedAt: number | null
-  /** Whether this account participates in wtfSyncAutoPush/AutoPull - an
-   *  account with no entry at all (never synced) is still enabled, same as
-   *  this field's own true default once an entry does exist. */
-  autoSyncEnabled: boolean
-}
-
-/** The paired user's personal WTF cloud backup state — distinct from
- *  Manifest.wtfFiles, which are guild-wide admin-managed template files
- *  pushed one-directionally to everyone. */
-export interface WtfSyncStatus {
-  exists: boolean
-  updatedAt: number | null
-  size: number | null
-}
-
-export interface WtfSyncInfo {
-  status: WtfSyncStatus
-  /** Whether the local account folder has changed since the last successful push/pull. */
-  localChanged: boolean
-}
-
-/** One cloud-known WTF account backup — unlike WtfSyncStatus (one specific
- *  account's status), this is the full list, so the sync table can offer a
- *  Pull for an account backed up from another device that hasn't logged
- *  into this one yet (its WTF/Account/<name> folder wouldn't exist locally). */
-export interface WtfCloudAccountEntry {
-  account: string
-  updatedAt: number | null
-  size: number | null
-}
-
-/** One row in the Settings Backup dialog's table — the union of local folders
- *  (existsLocally) and cloud backups (status.exists), so an account synced
- *  from another device but never logged into here still shows up, pullable. */
-export interface WtfAccountRow {
-  account: string
-  existsLocally: boolean
-  status: WtfSyncStatus
-  localChanged: boolean
 }
 
 export interface AddonStateEntry {

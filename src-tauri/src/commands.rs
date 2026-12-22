@@ -23,11 +23,6 @@ pub struct AppState {
     /// `set_game_path_windows`/`set_game_path_linux` can replace it (which
     /// drops and stops the old one) when the watched folder changes.
     pub guild_watcher: std::sync::Mutex<Option<notify::RecommendedWatcher>>,
-    /// True while a background thread is polling for the game process to
-    /// exit (see launch_game/wtf_sync::is_wow_running) — guards against
-    /// stacking up a second poller if Play is clicked again while one's
-    /// already watching.
-    pub game_close_watching: std::sync::atomic::AtomicBool,
     /// The active combat-log watcher (see combat_log_watcher.rs) — same
     /// replace-to-restart lifecycle as guild_watcher above.
     pub combat_log_watcher: std::sync::Mutex<Option<notify::RecommendedWatcher>>,
@@ -73,7 +68,6 @@ impl Default for AppState {
                 .unwrap_or_default(),
             tray_menu: std::sync::Mutex::new(None),
             guild_watcher: std::sync::Mutex::new(None),
-            game_close_watching: std::sync::atomic::AtomicBool::new(false),
             combat_log_watcher: std::sync::Mutex::new(None),
             combat_log_tracker: std::sync::Arc::new(std::sync::Mutex::new(
                 crate::combat_log_chunker::ChunkTracker::new(),
@@ -1760,9 +1754,7 @@ async fn run_sync_inner(
     Ok(CombinedSyncResult { addons, wtf_files })
 }
 
-/// Known WoW executable names, checked case-insensitively. Also used by
-/// wtf_sync::is_wow_running() to guard against syncing the WTF folder
-/// while the client might still be writing to it.
+/// Known WoW executable names, checked case-insensitively.
 pub(crate) const WOW_EXE_NAMES: &[&str] = &["wow.exe", "wowclassic.exe"];
 
 /// Looks in `game_root` itself and one level of subfolders (covers both an
@@ -1861,12 +1853,6 @@ fn launch_game_inner(app: &AppHandle) -> Result<(), String> {
         }
     }
 
-    // Only bother watching if there's actually something to do once the
-    // game closes — no point polling in the background for a feature the
-    // player hasn't opted into.
-    if s.wtf_sync_auto_push && crate::keychain::get_token().is_some_and(|t| !t.is_empty()) {
-        crate::wtf_sync::watch_for_game_close(app.clone());
-    }
     crate::debug_log::verbose(app, "launch_game", "launched the game");
     Ok(())
 }
@@ -1989,292 +1975,6 @@ pub fn list_lutris_games() -> Result<Vec<crate::types::LutrisGame>, String> {
             runner: g.runner,
         })
         .collect())
-}
-
-/// Every `WTF/Account/*` subfolder found locally — the sync table's rows
-/// are the union of this and get_wtf_cloud_accounts, since a backup pushed
-/// from another device may not have a local folder here yet.
-#[tauri::command]
-pub fn get_wtf_accounts(app: AppHandle) -> Result<Vec<String>, String> {
-    let s = settings::load_settings(&app)?;
-    let game_path = s
-        .game_path()
-        .ok_or_else(|| "no game folder configured".to_string())?;
-    Ok(crate::wtf_sync::list_wtf_accounts(&game_path))
-}
-
-#[tauri::command]
-pub fn set_wtf_sync_auto_pull(app: AppHandle, enabled: bool) -> Result<Settings, String> {
-    let mut s = settings::load_settings(&app)?;
-    s.wtf_sync_auto_pull = enabled;
-    settings::save_settings(&app, &s)?;
-    crate::debug_log::verbose(&app, "set_wtf_sync_auto_pull", &format!("set to {enabled}"));
-    Ok(s)
-}
-
-#[tauri::command]
-pub fn set_wtf_sync_auto_push(app: AppHandle, enabled: bool) -> Result<Settings, String> {
-    let mut s = settings::load_settings(&app)?;
-    s.wtf_sync_auto_push = enabled;
-    settings::save_settings(&app, &s)?;
-    crate::debug_log::verbose(&app, "set_wtf_sync_auto_push", &format!("set to {enabled}"));
-    Ok(s)
-}
-
-/// Per-account opt-out of wtf_sync_auto_push/auto_pull (see
-/// WtfAccountSyncState::auto_sync_enabled) - only touches that one flag,
-/// preserving whatever sync bookkeeping already exists for the account (or
-/// using WtfAccountSyncState::default() - auto_sync_enabled: true - for one
-/// that's never been synced yet).
-#[tauri::command]
-pub fn set_wtf_account_auto_sync_enabled(
-    app: AppHandle,
-    account: String,
-    enabled: bool,
-) -> Result<Settings, String> {
-    let mut s = settings::load_settings(&app)?;
-    s.wtf_account_sync
-        .entry(account.clone())
-        .or_default()
-        .auto_sync_enabled = enabled;
-    settings::save_settings(&app, &s)?;
-    crate::debug_log::verbose(
-        &app,
-        "set_wtf_account_auto_sync_enabled",
-        &format!("account {account} set to {enabled}"),
-    );
-    Ok(s)
-}
-
-#[derive(serde::Serialize)]
-#[serde(rename_all = "camelCase")]
-pub struct WtfSyncInfo {
-    pub status: crate::types::WtfSyncStatus,
-    /// Whether the local account folder has changed since the last
-    /// successful push or pull — drives the sync table's "you have
-    /// unsynced local changes" hint, independent of any actual push/pull
-    /// attempt (which does its own check server-side-aware of the remote too).
-    pub local_changed: bool,
-}
-
-/// Every account this Discord user has a cloud backup for, regardless of
-/// whether it exists locally on this device — see WtfCloudAccountEntry's
-/// doc comment for why the sync table needs this alongside get_wtf_accounts.
-#[tauri::command]
-pub async fn get_wtf_cloud_accounts(
-    app: AppHandle,
-    state: State<'_, AppState>,
-) -> Result<Vec<crate::types::WtfCloudAccountEntry>, String> {
-    let result = get_wtf_cloud_accounts_inner(&app, &state).await;
-    crate::debug_log::log_on_err(&app, "get_wtf_cloud_accounts", result)
-}
-
-async fn get_wtf_cloud_accounts_inner(
-    _app: &AppHandle,
-    state: &State<'_, AppState>,
-) -> Result<Vec<crate::types::WtfCloudAccountEntry>, String> {
-    let token = crate::keychain::get_token()
-        .filter(|t| !t.is_empty())
-        .ok_or_else(|| "sign in with Discord first".to_string())?;
-    crate::wtf_sync::fetch_wtf_cloud_accounts(&state.http, &token).await
-}
-
-/// Cloud status + local-change check for one account, for the sync table to
-/// show "up to date" / "local changes pending" / "cloud has newer changes"
-/// per row without actually pushing or pulling anything.
-#[tauri::command]
-pub async fn get_wtf_sync_info(
-    app: AppHandle,
-    state: State<'_, AppState>,
-    account: String,
-) -> Result<WtfSyncInfo, String> {
-    let result = get_wtf_sync_info_inner(&app, &state, &account).await;
-    crate::debug_log::log_on_err(&app, "get_wtf_sync_info", result)
-}
-
-async fn get_wtf_sync_info_inner(
-    app: &AppHandle,
-    state: &State<'_, AppState>,
-    account: &str,
-) -> Result<WtfSyncInfo, String> {
-    let s = settings::load_settings(app)?;
-    let token = crate::keychain::get_token()
-        .filter(|t| !t.is_empty())
-        .ok_or_else(|| "sign in with Discord first".to_string())?;
-
-    let status = crate::wtf_sync::fetch_wtf_status(&state.http, &token, account).await?;
-
-    let known_fingerprint = s
-        .wtf_account_sync
-        .get(account)
-        .and_then(|a| a.last_synced_fingerprint.clone());
-    let local_changed = s
-        .game_path()
-        .and_then(|game_path| crate::wtf_sync::account_dir(&game_path, account).ok())
-        .and_then(|dir| crate::wtf_sync::fingerprint_account(&dir).ok())
-        .map(|fp| Some(fp) != known_fingerprint)
-        .unwrap_or(false);
-
-    Ok(WtfSyncInfo {
-        status,
-        local_changed,
-    })
-}
-
-/// Zips `account`'s WTF/Account folder and uploads it, overwriting whatever
-/// this player previously had stored for that account specifically. Refuses
-/// (naming why) unless `force` is set if the cloud copy changed since this
-/// device last touched it — see wtf_sync.rs's module doc for the conflict model.
-#[tauri::command]
-pub async fn wtf_push(
-    app: AppHandle,
-    state: State<'_, AppState>,
-    account: String,
-    force: bool,
-) -> Result<Settings, String> {
-    let result = wtf_push_inner(&app, &state, &account, force).await;
-    crate::debug_log::log_on_err(&app, "wtf_push", result)
-}
-
-async fn wtf_push_inner(
-    app: &AppHandle,
-    state: &State<'_, AppState>,
-    account: &str,
-    force: bool,
-) -> Result<Settings, String> {
-    let mut s = settings::load_settings(app)?;
-    let game_path = s
-        .game_path()
-        .ok_or_else(|| "no game folder configured".to_string())?;
-    let token = crate::keychain::get_token()
-        .filter(|t| !t.is_empty())
-        .ok_or_else(|| "sign in with Discord first".to_string())?;
-
-    if crate::wtf_sync::is_wow_running() {
-        return Err(
-            "close World of Warcraft before backing up or restoring your settings".to_string(),
-        );
-    }
-
-    let dir = crate::wtf_sync::account_dir(&game_path, account)?;
-    let existing = s.wtf_account_sync.get(account).cloned().unwrap_or_default();
-
-    if !force {
-        let remote = crate::wtf_sync::fetch_wtf_status(&state.http, &token, account).await?;
-        if remote.exists && remote.updated_at != existing.last_known_remote_updated_at {
-            return Err(
-                "Your cloud backup has changed since this device last backed it up - backing up now will overwrite it."
-                    .to_string(),
-            );
-        }
-    }
-
-    let zip = crate::wtf_sync::zip_account(&dir)?;
-    let fingerprint = crate::wtf_sync::fingerprint_account(&dir)?;
-    let status = crate::wtf_sync::upload_wtf_zip(&state.http, &token, account, zip).await?;
-
-    s.wtf_account_sync.insert(
-        account.to_string(),
-        crate::types::WtfAccountSyncState {
-            last_synced_fingerprint: Some(fingerprint),
-            last_known_remote_updated_at: status.updated_at,
-            last_synced_at: Some(crate::sync_log::now_ms()),
-            // Carried forward, not reset - this insert replaces the whole
-            // entry, and a successful sync must never silently re-enable
-            // auto-sync for an account the player explicitly turned off.
-            auto_sync_enabled: existing.auto_sync_enabled,
-        },
-    );
-    settings::save_settings(app, &s)?;
-    crate::debug_log::verbose(
-        app,
-        "wtf_push",
-        &format!("pushed wtf account {account} to cloud (force={force})"),
-    );
-    Ok(s)
-}
-
-/// Downloads `account`'s cloud WTF backup and replaces that account
-/// folder's local contents with it — creating the folder if this device
-/// has never logged into that account before (see
-/// wtf_sync::account_dir_for_pull). Refuses (naming why) unless `force` is
-/// set if the local folder changed since this device last synced — see
-/// wtf_sync.rs's module doc for the conflict model.
-#[tauri::command]
-pub async fn wtf_pull(
-    app: AppHandle,
-    state: State<'_, AppState>,
-    account: String,
-    force: bool,
-) -> Result<Settings, String> {
-    let result = wtf_pull_inner(&app, &state, &account, force).await;
-    crate::debug_log::log_on_err(&app, "wtf_pull", result)
-}
-
-async fn wtf_pull_inner(
-    app: &AppHandle,
-    state: &State<'_, AppState>,
-    account: &str,
-    force: bool,
-) -> Result<Settings, String> {
-    let mut s = settings::load_settings(app)?;
-    let game_path = s
-        .game_path()
-        .ok_or_else(|| "no game folder configured".to_string())?;
-    let token = crate::keychain::get_token()
-        .filter(|t| !t.is_empty())
-        .ok_or_else(|| "sign in with Discord first".to_string())?;
-
-    if crate::wtf_sync::is_wow_running() {
-        return Err(
-            "close World of Warcraft before backing up or restoring your settings".to_string(),
-        );
-    }
-
-    let dir = crate::wtf_sync::account_dir_for_pull(&game_path, account)?;
-    let existing = s.wtf_account_sync.get(account).cloned().unwrap_or_default();
-
-    if !force {
-        let current_fp = crate::wtf_sync::fingerprint_account(&dir)?;
-        let has_local_changes = match &existing.last_synced_fingerprint {
-            Some(known) => &current_fp != known,
-            None => crate::wtf_sync::has_any_synced_files(&dir)?,
-        };
-        if has_local_changes {
-            let message = if existing.last_synced_fingerprint.is_none() {
-                "This device has never restored this WTF folder before - restoring now will overwrite its current \
-                 contents with the cloud copy."
-            } else {
-                "You have local changes that haven't been backed up yet - restoring now will overwrite them with \
-                 the cloud copy."
-            };
-            return Err(message.to_string());
-        }
-    }
-
-    let zip = crate::wtf_sync::download_wtf_zip(&state.http, &token, account).await?;
-    crate::wtf_sync::extract_account_zip(&zip, &dir)?;
-
-    let fingerprint = crate::wtf_sync::fingerprint_account(&dir)?;
-    let status = crate::wtf_sync::fetch_wtf_status(&state.http, &token, account).await?;
-
-    s.wtf_account_sync.insert(
-        account.to_string(),
-        crate::types::WtfAccountSyncState {
-            last_synced_fingerprint: Some(fingerprint),
-            last_known_remote_updated_at: status.updated_at,
-            last_synced_at: Some(crate::sync_log::now_ms()),
-            // Carried forward, not reset - see the matching comment in wtf_push_inner.
-            auto_sync_enabled: existing.auto_sync_enabled,
-        },
-    );
-    settings::save_settings(app, &s)?;
-    crate::debug_log::verbose(
-        app,
-        "wtf_pull",
-        &format!("pulled wtf account {account} from cloud (force={force})"),
-    );
-    Ok(s)
 }
 
 #[cfg(test)]

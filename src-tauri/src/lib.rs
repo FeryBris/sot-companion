@@ -26,11 +26,9 @@ mod sync_log;
 mod types;
 mod virtualstore;
 mod watcher;
-mod wtf_sync;
 
 use commands::AppState;
-use types::GameClient;
-use tauri::menu::{Menu, MenuItem, PredefinedMenuItem};
+use tauri::menu::{Menu, MenuItem};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
 use tauri::{Emitter, Manager};
 use tauri_plugin_deep_link::DeepLinkExt;
@@ -274,16 +272,8 @@ pub fn run() {
       commands::get_my_loot,
       commands::get_home_overview,
       commands::refresh_addon_data,
-      commands::get_wtf_accounts,
-      commands::get_wtf_cloud_accounts,
-      commands::set_wtf_sync_auto_pull,
-      commands::set_wtf_sync_auto_push,
       commands::set_notifications_off,
       commands::show_notification,
-      commands::set_wtf_account_auto_sync_enabled,
-      commands::get_wtf_sync_info,
-      commands::wtf_push,
-      commands::wtf_pull,
     ])
     .run(tauri::generate_context!())
     .expect("error while running tauri application");

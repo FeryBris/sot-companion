@@ -16,7 +16,6 @@ import type {
   Settings,
   SiteGuildRoster,
   SyncProgress,
-  WtfAccountRow,
 } from './types'
 
 export interface ConfirmRequest {
@@ -93,21 +92,6 @@ interface Store {
   myLootLoading: boolean
   myLootError: string
   myLootFetchedAt: number | null
-  /** WTF/Account/* subfolders found locally. */
-  wtfAccounts: string[]
-  /** Set when the last refreshWtfAccounts() call failed - wtfAccounts is
-   *  left at whatever it was before rather than reset to []. */
-  wtfAccountsError: string
-  /** Union of local folders and cloud backups, each with sync status —
-   *  populated by refreshWtfAccountRows() when the Settings Backup dialog opens. */
-  wtfAccountRows: WtfAccountRow[]
-  wtfAccountRowsLoading: boolean
-  /** Which account (if any) currently has a backup/restore in flight. */
-  wtfSyncingAccount: string | null
-  /** Which direction wtfSyncingAccount's in-flight operation is - lets the
-   *  UI show "Backing up…"/"Restoring…" instead of a generic "Working…". */
-  wtfSyncingDirection: 'backup' | 'restore' | null
-  wtfSyncError: string
 }
 
 export const store = reactive<Store>({
@@ -130,9 +114,6 @@ export const store = reactive<Store>({
     autoUploadFightsOff: false,
     notificationsOff: false,
     autoUploadRosterOff: false,
-    wtfSyncAutoPull: false,
-    wtfSyncAutoPush: false,
-    wtfAccountSync: {},
     verboseLogging: false,
     activeClient: 'forever',
     storedProfiles: {},
@@ -174,13 +155,6 @@ export const store = reactive<Store>({
   myLootLoading: false,
   myLootError: '',
   myLootFetchedAt: null,
-  wtfAccounts: [],
-  wtfAccountsError: '',
-  wtfAccountRows: [],
-  wtfAccountRowsLoading: false,
-  wtfSyncingAccount: null,
-  wtfSyncingDirection: null,
-  wtfSyncError: '',
 })
 
 /** Active confirm-dialog request, rendered by <ConfirmDialog> mounted once at the app root. */
@@ -204,7 +178,7 @@ export function answerConfirm(value: boolean) {
 }
 
 /** The app's pages (sidebar order). */
-export type AppPage = 'home' | 'sync' | 'logs' | 'raids' | 'loot' | 'addons' | 'backups' | 'settings'
+export type AppPage = 'home' | 'sync' | 'logs' | 'raids' | 'loot' | 'addons' | 'settings'
 
 /** Which page is shown - here rather than in App.vue so an empty state on
  *  any page can send the user where the fix is (goTo). */
@@ -303,7 +277,6 @@ let progressUnlisten: (() => void) | null = null
 let discordPairedUnlisten: (() => void) | null = null
 let discordPairErrorUnlisten: (() => void) | null = null
 let guildDataChangedUnlisten: (() => void) | null = null
-let gameClosedUnlisten: (() => void) | null = null
 /** Home re-read every few minutes, so raid reminders come on time. */
 let homeTimer: ReturnType<typeof setInterval> | null = null
 const HOME_REFRESH_MS = 5 * 60 * 1000
@@ -349,13 +322,13 @@ async function maybeAutoSyncGuildData() {
  *  of SoT Companion run for the active game (docs/FOREVER_PLAN.md, SoT Companion).
  *  Forever has its own addon list (the manifest is fetched per game) and
  *  character + roster sync (the Forever addons' own JSON). Still off for
- *  Forever: My Loot (no Forever raid loot yet) and WTF backups (not planned).
+ *  Forever: My Loot (no Forever raid loot yet).
  *  Forever's combat logs are its own view (ForeverLogs: fights cut by the
  *  ENCOUNTER markers, uploaded as they end). Raids (and EPGP) on Forever
  *  come from the SoT and SoT_EPGP addons. */
 export const CLIENT_FEATURES = {
-  wotlk: { addons: true, characterSync: true, myLoot: true, wtfSync: true, combatLogs: true, raids: true, loot: false, siteOverview: false },
-  forever: { addons: true, characterSync: true, myLoot: false, wtfSync: false, combatLogs: true, raids: true, loot: true, siteOverview: true },
+  wotlk: { addons: true, characterSync: true, myLoot: true, combatLogs: true, raids: true, loot: false, siteOverview: false },
+  forever: { addons: true, characterSync: true, myLoot: false, combatLogs: true, raids: true, loot: true, siteOverview: true },
 } as const satisfies Record<GameClient, Record<string, boolean>>
 
 export type ClientFeature = keyof (typeof CLIENT_FEATURES)['wotlk']
@@ -397,10 +370,6 @@ export async function switchClient(client: GameClient) {
   store.guildRosterSyncError = ''
   store.myLoot = null
   store.myLootError = ''
-  store.wtfAccounts = []
-  store.wtfAccountRows = []
-  store.wtfAccountsError = ''
-  store.wtfSyncError = ''
   // Auto-sync bookkeeping belongs to the previous game's data.
   lastAutoSyncSnapshot = ''
   lastAutoRosterSyncedAt = 0
@@ -414,7 +383,6 @@ export async function switchClient(client: GameClient) {
   void refreshAndAutoSyncGuild()
   void refreshMyLoot()
   void refreshHomeOverview()
-  void refreshWtfAccounts()
 }
 
 /** The first-open picker's choice: the game SoT Companion opens with from
@@ -474,51 +442,12 @@ export async function init() {
     void refreshAndAutoSyncGuild()
   })
 
-  // The game itself can only ever be running on one device at a time, so
-  // "it just closed" is as good a signal as any that this device's WTF
-  // folders may have just changed and are worth pushing, if the player
-  // opted in (see wtf_sync.rs::watch_for_game_close - only armed at all
-  // when wtfSyncAutoPush is on).
-  gameClosedUnlisten = await api.onGameClosed(() => {
-    if (store.settings.wtfSyncAutoPush && supports('wtfSync')) {
-      void autoSyncAllWtfAccounts('push')
-    }
-  })
-
   await refreshManifest()
   // Guild status first, so the roster auto-upload knows who's guild master.
   void refreshMe().then(() => refreshAndAutoSyncGuild())
   void refreshMyLoot()
   void refreshHomeOverview()
-  void refreshWtfAccounts()
   homeTimer ??= setInterval(() => void refreshHomeOverview(), HOME_REFRESH_MS)
-
-  // Mirrors the game-close trigger: Companion open is the other natural
-  // moment to reconcile a device's accounts against the cloud, before the
-  // player starts playing on one.
-  if (store.settings.wtfSyncAutoPull && store.settings.discordSignedIn) {
-    void autoSyncAllWtfAccounts('pull')
-  }
-}
-
-/** Auto-push/auto-pull apply to every WTF account already known on this
- *  device (not ones only known via a cloud backup from elsewhere - see the
- *  Settings Backup dialog for pulling those down for the first time) that
- *  hasn't been opted out via the dialog's per-account checkbox (an account
- *  with no wtfAccountSync entry at all - never synced yet - is still
- *  included, matching WtfAccountSyncState.autoSyncEnabled's own true
- *  default), one at a time so overlapping confirm dialogs (if several
- *  happen to conflict at once) don't stack on top of each other. */
-async function autoSyncAllWtfAccounts(direction: 'push' | 'pull') {
-  await refreshWtfAccounts()
-  for (const account of store.wtfAccounts) {
-    if (store.settings.wtfAccountSync[account]?.autoSyncEnabled === false) continue
-    if (direction === 'push') {
-      await wtfPushWithConfirm(account)
-    } else {
-      await wtfPullWithConfirm(account)
-    }
-  }
 }
 
 /** Fetches the signed-in user's own loot, grouped by raid — not polled
@@ -826,197 +755,6 @@ export async function signOutDiscord() {
   }
 }
 
-/** Every WTF/Account/* subfolder available under the current game folder. */
-export async function refreshWtfAccounts() {
-  // No accounts means auto push/pull (which loop over these) do nothing too.
-  if (!supports('wtfSync') || !currentGamePath()) {
-    store.wtfAccounts = []
-    store.wtfAccountsError = ''
-    return
-  }
-  try {
-    store.wtfAccounts = await api.getWtfAccounts()
-    store.wtfAccountsError = ''
-  } catch (e) {
-    store.wtfAccountsError = errorText(e)
-  }
-}
-
-/** Builds the Settings Backup dialog's table: the union of locally-found account
- *  folders and cloud-known backups (an account pushed from another device
- *  may not have a local folder here yet), each with fresh sync status.
- *  Called when the dialog opens (and its own Refresh button) rather than
- *  kept live in the background like guild data, since it means one status
- *  round-trip per account. */
-export async function refreshWtfAccountRows() {
-  if (!store.settings.discordSignedIn) {
-    store.wtfAccountRows = []
-    return
-  }
-  store.wtfAccountRowsLoading = true
-  store.wtfSyncError = ''
-  try {
-    const [localAccounts, cloudAccounts] = await Promise.all([
-      currentGamePath() ? api.getWtfAccounts() : Promise.resolve<string[]>([]),
-      api.getWtfCloudAccounts(),
-    ])
-    store.wtfAccounts = localAccounts
-    const localSet = new Set(localAccounts)
-    const names = Array.from(new Set([...localAccounts, ...cloudAccounts.map((c) => c.account)])).sort()
-    store.wtfAccountRows = await Promise.all(
-      names.map(async (account) => {
-        const info = await api.getWtfSyncInfo(account)
-        return {
-          account,
-          existsLocally: localSet.has(account),
-          status: info.status,
-          localChanged: info.localChanged,
-        }
-      }),
-    )
-  } catch (e) {
-    store.wtfSyncError = errorText(e)
-  } finally {
-    store.wtfAccountRowsLoading = false
-  }
-}
-
-export async function saveWtfSyncAutoPull(enabled: boolean) {
-  store.settings = await api.setWtfSyncAutoPull(enabled)
-}
-
-export async function saveWtfSyncAutoPush(enabled: boolean) {
-  store.settings = await api.setWtfSyncAutoPush(enabled)
-}
-
-/** Per-account opt-out from the Settings Backup dialog's checkbox - only
- *  affects wtfSyncAutoPush/AutoPull's automatic sync, not a manual Back
- *  Up/Restore click on the same account. */
-export async function saveWtfAccountAutoSyncEnabled(account: string, enabled: boolean) {
-  store.settings = await api.setWtfAccountAutoSyncEnabled(account, enabled)
-}
-
-/** Pushes one account's local WTF folder to the cloud. Rejects with a
- *  human-readable reason (not a generic Error) if `force` is false and the
- *  cloud copy changed since this device last synced it - see
- *  confirmWtfPush/wtfPushWithConfirm for the confirm-and-retry dance
- *  callers should use instead of calling this directly. */
-export async function wtfPushNow(account: string, force = false) {
-  store.wtfSyncingAccount = account
-  store.wtfSyncingDirection = 'backup'
-  store.wtfSyncError = ''
-  try {
-    store.settings = await api.wtfPush(account, force)
-    await refreshWtfAccountRows()
-  } catch (e) {
-    store.wtfSyncError = errorText(e)
-    throw e
-  } finally {
-    store.wtfSyncingAccount = null
-    store.wtfSyncingDirection = null
-  }
-}
-
-/** Pulls one account's cloud WTF backup down, replacing its local folder's
- *  contents (creating that folder if this device has never logged into
- *  that account before). Same force/confirm shape as wtfPushNow - see
- *  wtfPullWithConfirm. */
-export async function wtfPullNow(account: string, force = false) {
-  store.wtfSyncingAccount = account
-  store.wtfSyncingDirection = 'restore'
-  store.wtfSyncError = ''
-  try {
-    store.settings = await api.wtfPull(account, force)
-    await refreshWtfAccountRows()
-  } catch (e) {
-    store.wtfSyncError = errorText(e)
-    throw e
-  } finally {
-    store.wtfSyncingAccount = null
-    store.wtfSyncingDirection = null
-  }
-}
-
-/** One themed confirm dialog for a backup that would overwrite newer cloud changes. */
-export function confirmWtfPush(account: string, reason: string): Promise<boolean> {
-  return requestConfirm({
-    title: `Back up settings — ${account}`,
-    message: `${reason}\n\nContinue anyway?`,
-    confirmLabel: 'Back Up Anyway',
-    danger: true,
-  })
-}
-
-/** Asks before saving a game folder that doesn't look like the active game's
- *  (detectGameClient) - picking the Forever folder for WotLK would install
- *  the wrong addons into it. */
-export function confirmGameFolder(path: string, detected: GameClient | null): Promise<boolean> {
-  const active = GAME_NAMES[store.settings.activeClient]
-  const message =
-    detected === null
-      ? `No Wow.exe was found in\n${path}\n\nPick the folder that contains Wow.exe.`
-      : `This looks like a ${GAME_NAMES[detected]} folder, but you are setting up ${active}:\n${path}`
-  return requestConfirm({
-    title: `${active} game folder`,
-    message: `${message}\n\nUse it anyway?`,
-    confirmLabel: 'Use Anyway',
-    danger: true,
-  })
-}
-
-/** One themed confirm dialog for a restore that would overwrite unsynced local changes. */
-/** Asks before the Forever Logs view's Clean up deletes the fights. */
-export function confirmCleanUpFights(count: number): Promise<boolean> {
-  return requestConfirm({
-    title: 'Clean up fights',
-    message: `Deletes the ${count} fight(s) not uploaded (waiting and ignored) from this PC. Fetch older logs can read your older log files again afterwards; fights already uploaded stay in the Uploaded list and aren't fetched again.`,
-    confirmLabel: 'Delete',
-    danger: true,
-  })
-}
-
-export function confirmWtfPull(account: string, reason: string): Promise<boolean> {
-  return requestConfirm({
-    title: `Restore settings — ${account}`,
-    message: `${reason}\n\nContinue anyway?`,
-    confirmLabel: 'Restore Anyway',
-    danger: true,
-  })
-}
-
-/** Every conflict wtf_push/wtf_pull refuse over (see commands.rs) mentions
- *  "will overwrite" - other failures (not signed in, game still running)
- *  aren't fixed by retrying with force, so those are just surfaced as a
- *  plain error instead of the confirm-and-retry dialog. */
-function isWtfOverwriteConflict(reason: string): boolean {
-  return reason.includes('will overwrite')
-}
-
-/** Push with the confirm-and-retry dance wired in - shared by the WTF Sync
- *  dialog's manual button and the auto-push-on-game-close trigger, so an
- *  automatic sync still surfaces the same warning a manual one would
- *  rather than silently choosing a side. */
-export async function wtfPushWithConfirm(account: string) {
-  try {
-    await wtfPushNow(account)
-  } catch (e) {
-    if (isWtfOverwriteConflict(String(e)) && (await confirmWtfPush(account, String(e)))) {
-      await wtfPushNow(account, true)
-    }
-  }
-}
-
-/** Same shape as wtfPushWithConfirm, for pull. */
-export async function wtfPullWithConfirm(account: string) {
-  try {
-    await wtfPullNow(account)
-  } catch (e) {
-    if (isWtfOverwriteConflict(String(e)) && (await confirmWtfPull(account, String(e)))) {
-      await wtfPullNow(account, true)
-    }
-  }
-}
-
 export async function refreshManifest() {
   if (!supports('addons')) {
     // Without a manifest, sync does nothing - so
@@ -1091,7 +829,6 @@ export async function saveGamePath(path: string, platform: 'windows' | 'linux') 
   store.settings = platform === 'windows' ? await api.setGamePathWindows(path) : await api.setGamePathLinux(path)
   await refreshInstalledState()
   await refreshGuildSyncData()
-  await refreshWtfAccounts()
 }
 
 export async function saveCloseToTray(enabled: boolean) {
@@ -1321,7 +1058,6 @@ export function disposeStore() {
   discordPairedUnlisten?.()
   discordPairErrorUnlisten?.()
   guildDataChangedUnlisten?.()
-  gameClosedUnlisten?.()
   if (homeTimer) clearInterval(homeTimer)
   homeTimer = null
 }

@@ -9,7 +9,6 @@ import RaidsView from './views/Raids.vue';
 import LootView from './views/Loot.vue';
 import SettingsView from './views/Settings.vue';
 import SyncView from './views/Sync.vue';
-import BackupsView from './views/Backups.vue';
 import PlayBar from './components/PlayBar.vue';
 import ConfirmDialog from './components/ConfirmDialog.vue';
 import SignInDialog from './components/SignInDialog.vue';
@@ -54,8 +53,6 @@ function hasProblem(t: Tab): boolean {
       return !!(store.manifestError || store.syncError);
     case 'sync':
       return !!(store.guildSyncError || store.guildRosterSyncError || store.guildRosterReadError);
-    case 'backups':
-      return !!store.wtfSyncError;
     case 'settings':
       return !!store.discordError;
     default:
@@ -84,8 +81,6 @@ function tabVisible(t: Tab): boolean {
       return supports('addons');
     case 'sync':
       return supports('characterSync');
-    case 'backups':
-      return supports('wtfSync');
     case 'logs':
       return supports('combatLogs');
     case 'raids':
@@ -224,15 +219,6 @@ onUnmounted(() => {
           Addons
           <span v-if="hasProblem('addons')" class="nav-dot" aria-label="needs attention" />
         </button>
-        <button
-          v-if="tabVisible('backups')"
-          class="nav-item"
-          :class="{ active: tab === 'backups' }"
-          @click="tab = 'backups'"
-        >
-          Backups
-          <span v-if="hasProblem('backups')" class="nav-dot" aria-label="needs attention" />
-        </button>
         <button class="nav-item" :class="{ active: tab === 'settings' }" @click="tab = 'settings'">
           Settings
           <span v-if="hasProblem('settings')" class="nav-dot" aria-label="needs attention" />
@@ -288,7 +274,6 @@ onUnmounted(() => {
       <RaidsView v-if="tabVisible('raids')" v-show="tab === 'raids'" />
       <LootView v-if="tabVisible('loot')" v-show="tab === 'loot'" />
       <SyncView v-if="tabVisible('sync')" v-show="tab === 'sync'" />
-      <BackupsView v-if="tabVisible('backups')" v-show="tab === 'backups'" />
       <SettingsView v-show="tab === 'settings'" />
     </main>
   </div>

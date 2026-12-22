@@ -26,78 +26,6 @@ pub struct WtfEntry {
     pub target_path: String,
 }
 
-/// The cloud copy's state for the paired user's personal WTF backup —
-/// distinct from WtfEntry/manifest wtf_files, which are guild-wide,
-/// admin-managed template files pushed one-directionally to everyone.
-#[derive(Debug, Clone, Serialize, Deserialize, Default)]
-#[serde(rename_all = "camelCase")]
-pub struct WtfSyncStatus {
-    pub exists: bool,
-    #[serde(default)]
-    pub updated_at: Option<i64>,
-    #[serde(default)]
-    pub size: Option<i64>,
-}
-
-/// One cloud-known WTF account backup, from GET /wtf-sync/accounts — unlike
-/// WtfSyncStatus (one specific account's status) this is the full list, so
-/// SoT Companion can offer a Pull for an account backed up from another
-/// device that hasn't logged into this one yet (its WTF/Account/<name>
-/// folder wouldn't exist locally, so list_wtf_accounts() alone can't find it).
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct WtfCloudAccountEntry {
-    pub account: String,
-    #[serde(default)]
-    pub updated_at: Option<i64>,
-    #[serde(default)]
-    pub size: Option<i64>,
-}
-
-/// Per-account sync bookkeeping — see Settings::wtf_account_sync. Default is
-/// implemented by hand (not derived) so `WtfAccountSyncState::default()` -
-/// used by `.unwrap_or_default()` wherever a not-yet-synced account has no
-/// entry yet - agrees with auto_sync_enabled's serde default below: derive
-/// would give `bool::default()` (false), silently starting brand-new
-/// accounts with auto-sync OFF instead of on.
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct WtfAccountSyncState {
-    /// Fingerprint (see wtf_sync::fingerprint_account) of the local account
-    /// folder as of the last successful push or pull — compared against the
-    /// current fingerprint to detect local changes made since, so a pull
-    /// can warn before silently discarding them.
-    #[serde(default)]
-    pub last_synced_fingerprint: Option<String>,
-    /// The cloud copy's updatedAt as of the last successful push or pull —
-    /// compared against a fresh status check to detect another device
-    /// having pushed since, so a push can warn before silently overwriting it.
-    #[serde(default)]
-    pub last_known_remote_updated_at: Option<i64>,
-    /// Wall-clock ms of the last successful push or pull, for display only.
-    #[serde(default)]
-    pub last_synced_at: Option<i64>,
-    /// Whether this account participates in wtf_sync_auto_push/auto_pull -
-    /// defaults to true so existing installs keep backing up every account
-    /// they already had (see Settings::wtf_sync_auto_push's own doc
-    /// comment), opt-out rather than opt-in. Manual Back Up/Restore from
-    /// the Settings Backup dialog ignore this - it only gates the
-    /// automatic, unattended sync.
-    #[serde(default = "default_true")]
-    pub auto_sync_enabled: bool,
-}
-
-impl Default for WtfAccountSyncState {
-    fn default() -> Self {
-        Self {
-            last_synced_fingerprint: None,
-            last_known_remote_updated_at: None,
-            last_synced_at: None,
-            auto_sync_enabled: true,
-        }
-    }
-}
-
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct NewsItem {
@@ -202,19 +130,6 @@ pub struct Settings {
     /// webview's notifications.ts) unless this is set.
     #[serde(default)]
     pub notifications_off: bool,
-    /// Applies to every detected WTF/Account/<name> folder, not just one —
-    /// a single WoW install can have several (shared PC, multiple
-    /// accounts), and each is synced to its own cloud slot (see
-    /// wtf_account_sync below) rather than picking one as "the" account.
-    #[serde(default)]
-    pub wtf_sync_auto_pull: bool,
-    #[serde(default)]
-    pub wtf_sync_auto_push: bool,
-    /// Per-account sync bookkeeping, keyed by WTF/Account/<name> — lets
-    /// several accounts under the same WoW install each track their own
-    /// last-synced state independently instead of sharing one slot.
-    #[serde(default)]
-    pub wtf_account_sync: std::collections::HashMap<String, WtfAccountSyncState>,
     /// When on, debug_log::verbose() calls actually persist to debug.json
     /// instead of being dropped — see that function's doc comment. Off by
     /// default since most players never need to see "every action", just
@@ -222,7 +137,7 @@ pub struct Settings {
     #[serde(default)]
     pub verbose_logging: bool,
     /// Which game SoT Companion is showing. Everything above that belongs to
-    /// one game (game paths, launch command, addon choices, WTF sync state)
+    /// one game (game paths, launch command, addon choices)
     /// always holds the ACTIVE game's values; the other game's values sit in
     /// `stored_profiles` until `switch_client` swaps them back. Keeping the
     /// active game's values in the original fields means every existing
@@ -272,8 +187,6 @@ pub struct GameProfile {
     pub launch_command: Option<String>,
     #[serde(default)]
     pub addon_enabled: std::collections::HashMap<String, bool>,
-    #[serde(default)]
-    pub wtf_account_sync: std::collections::HashMap<String, WtfAccountSyncState>,
     /// Each game's site has its own Discord sign-in (keychain.rs), so who is
     /// signed in is per game too.
     #[serde(default)]
@@ -310,7 +223,6 @@ impl Settings {
             game_path_linux: self.game_path_linux.take(),
             launch_command: self.launch_command.take(),
             addon_enabled: std::mem::take(&mut self.addon_enabled),
-            wtf_account_sync: std::mem::take(&mut self.wtf_account_sync),
             discord_username: self.discord_username.take(),
             discord_avatar: self.discord_avatar.take(),
             is_officer: std::mem::take(&mut self.is_officer),
@@ -327,7 +239,6 @@ impl Settings {
         self.game_path_linux = next.game_path_linux;
         self.launch_command = next.launch_command;
         self.addon_enabled = next.addon_enabled;
-        self.wtf_account_sync = next.wtf_account_sync;
         self.discord_username = next.discord_username;
         self.discord_avatar = next.discord_avatar;
         self.is_officer = next.is_officer;
@@ -348,19 +259,6 @@ impl Settings {
             self.game_path_windows.clone()
         } else {
             self.game_path_linux.clone()
-        }
-    }
-
-    /// `game_path()` for either game, whether or not it is the active one.
-    pub fn game_path_for(&self, client: GameClient) -> Option<String> {
-        if client == self.active_client {
-            return self.game_path();
-        }
-        let profile = self.stored_profiles.get(&client)?;
-        if cfg!(target_os = "windows") {
-            profile.game_path_windows.clone()
-        } else {
-            profile.game_path_linux.clone()
         }
     }
 }
@@ -888,21 +786,6 @@ mod tests {
         s.switch_client(GameClient::Wotlk);
         assert_eq!(s.game_path_windows.as_deref(), Some(r"C:\Games\Warmane"));
         assert!(s.stored_profiles.is_empty());
-    }
-
-    #[test]
-    fn game_path_for_finds_the_inactive_game_too() {
-        // Both platforms' paths: game_path_for reads the one for the OS the
-        // test runs on (setting only Linux's made this fail on Windows).
-        let mut s = wotlk_settings();
-        s.game_path_windows = Some("/games/warmane".to_string());
-        s.game_path_linux = Some("/games/warmane".to_string());
-        assert!(s.game_path_for(GameClient::Forever).is_none());
-        s.switch_client(GameClient::Forever);
-        s.game_path_windows = Some("/games/forever".to_string());
-        s.game_path_linux = Some("/games/forever".to_string());
-        assert_eq!(s.game_path_for(GameClient::Forever).as_deref(), Some("/games/forever"));
-        assert_eq!(s.game_path_for(GameClient::Wotlk).as_deref(), Some("/games/warmane"));
     }
 
     #[test]

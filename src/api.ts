@@ -24,8 +24,6 @@ import type {
   SyncableRaid,
   SyncLogEntry,
   SyncProgress,
-  WtfCloudAccountEntry,
-  WtfSyncInfo,
 } from './types'
 
 export function getSettings(): Promise<Settings> {
@@ -379,54 +377,6 @@ export function onDiscordPaired(handler: (s: Settings) => void): Promise<Unliste
 
 export function onDiscordPairError(handler: (message: string) => void): Promise<UnlistenFn> {
   return listen<string>('discord-pair-error', (event) => handler(event.payload))
-}
-
-/** Every WTF/Account/* subfolder found locally — for the WTF Sync table's
- *  rows (unioned with getWtfCloudAccounts). */
-export function getWtfAccounts(): Promise<string[]> {
-  return invoke('get_wtf_accounts')
-}
-
-/** Every account this Discord user has a cloud backup for, regardless of
- *  whether it exists locally on this device. */
-export function getWtfCloudAccounts(): Promise<WtfCloudAccountEntry[]> {
-  return invoke('get_wtf_cloud_accounts')
-}
-
-export function setWtfSyncAutoPull(enabled: boolean): Promise<Settings> {
-  return invoke('set_wtf_sync_auto_pull', { enabled })
-}
-
-export function setWtfSyncAutoPush(enabled: boolean): Promise<Settings> {
-  return invoke('set_wtf_sync_auto_push', { enabled })
-}
-
-export function setWtfAccountAutoSyncEnabled(account: string, enabled: boolean): Promise<Settings> {
-  return invoke('set_wtf_account_auto_sync_enabled', { account, enabled })
-}
-
-/** Cloud status + local-change check for one account, without pushing or
- *  pulling anything. */
-export function getWtfSyncInfo(account: string): Promise<WtfSyncInfo> {
-  return invoke('get_wtf_sync_info', { account })
-}
-
-/** `force: true` overwrites the cloud copy even if it changed since this
- *  device last synced it — only pass it after the user has confirmed. */
-export function wtfPush(account: string, force: boolean): Promise<Settings> {
-  return invoke('wtf_push', { account, force })
-}
-
-/** `force: true` overwrites local changes even if they haven't been
- *  pushed yet — only pass it after the user has confirmed. */
-export function wtfPull(account: string, force: boolean): Promise<Settings> {
-  return invoke('wtf_pull', { account, force })
-}
-
-/** Fires once the game process is seen to exit, if wtfSyncAutoPush was on
- *  when it launched (see src-tauri/src/wtf_sync.rs::watch_for_game_close). */
-export function onGameClosed(handler: () => void): Promise<UnlistenFn> {
-  return listen('game-closed', () => handler())
 }
 
 /** Shows or hides the tray menu's "Update" item. */

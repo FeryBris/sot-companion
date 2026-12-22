@@ -96,7 +96,7 @@ async function onNotificationsChange(e: Event) {
         </ul>
         <h3>Discord account</h3>
         <p>
-          Links your Discord identity, so your characters, logs and backups go to your account on
+          Links your Discord identity, so your characters and logs go to your account on
           the guild website.
         </p>
         <h3>SoT Companion</h3>

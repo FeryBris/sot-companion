@@ -1,4 +1,4 @@
-/* Shared layout for the content pages (Settings, Sync, Backups, ...): a page
+/* Shared layout for the content pages (Settings, Sync, ...): a page
    is <div class="page"> with an <h1>, then <section class="field"> blocks,
    each starting with a <label> heading. Moved here from Settings.vue's own
    scoped styles so every page looks the same. */
