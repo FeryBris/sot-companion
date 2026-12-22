@@ -32,11 +32,12 @@ function qualityColor(quality: string | null): string {
 // class/quality color palette (rogue/uncommon/druid/heirloom) — matches
 // MyLootController::INCLUDED_RESPONSES exactly, the only 4 values that
 // can ever appear here.
+// RCLootCouncil's colours for the responses (its buttons in the game).
 const RESPONSE_COLOR: Record<string, string> = {
-  'BIS/Need': '#fff468',
+  'BIS/Need': '#fff000',
   'Mainspec/Need': '#1eff00',
-  'Offspec/Greed': '#ff7c0a',
-  'Small Upgrade but not BiS': '#00ccff',
+  'Offspec/Greed': '#00b3b3',
+  'Small Upgrade but not BiS': '#ff8000',
   // No color-variant token for this one on the website (lootResponse
   // .abbreviation is null for ML/Roll). A plain gray here read as
   // "uncolored" against --text-dim (#9aa3b2, nearly identical) — a soft
