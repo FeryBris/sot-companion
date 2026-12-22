@@ -755,6 +755,33 @@ export async function signOutDiscord() {
   }
 }
 
+/** Asks before saving a game folder that doesn't look like the active game's
+ *  (detectGameClient) - picking the Forever folder for WotLK would install
+ *  the wrong addons into it. */
+export function confirmGameFolder(path: string, detected: GameClient | null): Promise<boolean> {
+  const active = GAME_NAMES[store.settings.activeClient]
+  const message =
+    detected === null
+      ? `No Wow.exe was found in\n${path}\n\nPick the folder that contains Wow.exe.`
+      : `This looks like a ${GAME_NAMES[detected]} folder, but you are setting up ${active}:\n${path}`
+  return requestConfirm({
+    title: `${active} game folder`,
+    message: `${message}\n\nUse it anyway?`,
+    confirmLabel: 'Use Anyway',
+    danger: true,
+  })
+}
+
+/** Asks before the Forever Logs view's Clean up deletes the fights. */
+export function confirmCleanUpFights(count: number): Promise<boolean> {
+  return requestConfirm({
+    title: 'Clean up fights',
+    message: `Deletes the ${count} fight(s) not uploaded (waiting and ignored) from this PC. Fetch older logs can read your older log files again afterwards; fights already uploaded stay in the Uploaded list and aren't fetched again.`,
+    confirmLabel: 'Delete',
+    danger: true,
+  })
+}
+
 export async function refreshManifest() {
   if (!supports('addons')) {
     // Without a manifest, sync does nothing - so
