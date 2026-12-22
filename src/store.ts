@@ -565,7 +565,7 @@ export async function refreshHomeOverview() {
 }
 
 /** The website's data for the SoT addon (wishlists, tonight's signups):
- *  with every Home refresh and before the game starts. Quiet on failure -
+ *  with every Home refresh. Quiet on failure -
  *  the game keeps the last file. */
 export async function refreshAddonData() {
   if (!supports('siteOverview') || !store.settings.discordSignedIn || !currentGamePath()) return
@@ -1019,7 +1019,7 @@ export async function wtfPullWithConfirm(account: string) {
 
 export async function refreshManifest() {
   if (!supports('addons')) {
-    // Without a manifest, sync and Play's pre-launch sync do nothing - so
+    // Without a manifest, sync does nothing - so
     // WotLK's addon list can never be installed into another game's folder.
     store.manifest = null
     store.installed = null
@@ -1094,20 +1094,8 @@ export async function saveGamePath(path: string, platform: 'windows' | 'linux') 
   await refreshWtfAccounts()
 }
 
-export async function saveLaunchCommand(command: string) {
-  store.settings = await api.setLaunchCommand(command)
-}
-
-export async function saveHideOnLaunch(enabled: boolean) {
-  store.settings = await api.setHideOnLaunch(enabled)
-}
-
 export async function saveCloseToTray(enabled: boolean) {
   store.settings = await api.setCloseToTray(enabled)
-}
-
-export async function saveAutoLaunch(enabled: boolean) {
-  store.settings = await api.setAutoLaunch(enabled)
 }
 
 export async function saveVerboseLogging(enabled: boolean) {
@@ -1280,8 +1268,8 @@ function needsDownload(addon: AddonEntry, installed: AddonStateEntry | undefined
 }
 
 /** Total items a sync would touch — downloads AND addons just waiting to be
- *  moved to .DisabledAddons after being unchecked. Drives whether Play
- *  auto-syncs first; not what the "Update (N)" button label should show,
+ *  moved to .DisabledAddons after being unchecked. Drives whether the bar
+ *  offers its update button; not what the "Update (N)" button label should show,
  *  since "update" is misleading for an addon the user asked to turn off
  *  (see pendingUpdateCount). */
 export function pendingCount(): number {
@@ -1326,31 +1314,6 @@ export function pendingUpdateCount(): number {
     }
   }
   return count
-}
-
-export async function playNow() {
-  if (!currentGamePath() || store.syncing) return
-  if (pendingCount() > 0) {
-    await syncNow()
-    if (store.syncError) return
-  }
-  await refreshAddonData()
-  try {
-    await api.launchGame()
-  } catch (e) {
-    store.syncError = errorText(e)
-  }
-}
-
-/** A tray "Play <game>" click: switch to that game if needed, then the same
- *  sync-then-launch as the Play button. Picking a game here also answers the
- *  first-open picker. */
-export async function playFromTray(client: GameClient, launch: boolean) {
-  if (store.syncing) return
-  await chooseClient(client)
-  if (launch) {
-    await playNow()
-  }
 }
 
 export function disposeStore() {

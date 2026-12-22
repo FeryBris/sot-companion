@@ -74,8 +74,8 @@ async function onDeleteForever(name: string) {
         <h3>What's here</h3>
         <p>
           The guild's own addons for {{ gameName }}. They read your characters, the guild roster
-          and raid loot for the website. SoT Companion installs and updates only these; manage
-          every other addon with CurseForge.
+          and raid loot for the website, and show your EPGP, loot and the BiS lists in the game.
+          SoT Companion installs and updates only these; manage every other addon with CurseForge.
         </p>
         <h3>Required, Recommended, Optional</h3>
         <ul>
@@ -92,7 +92,7 @@ async function onDeleteForever(name: string) {
           The list comes from the guild website and is checked again whenever you open this page
           (at most every few minutes). When something is new, press
           <strong>Install / update</strong>, or <strong>Update addons</strong> in the bar at the
-          bottom. Play also installs them first.
+          bottom.
         </p>
         <h3>Trash</h3>
         <p>

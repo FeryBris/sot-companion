@@ -21,15 +21,13 @@ import {
   init as initStore,
   navigation,
   type AppPage,
-  playFromTray,
-  playNow,
   refreshStaleSiteData,
   signInWithDiscord,
   store,
   supports,
   switchClient,
 } from './store';
-import { onTrayPlay, onTrayUpdateClicked, setTrayUpdateAvailable } from './api';
+import { onTrayUpdateClicked, setTrayUpdateAvailable } from './api';
 import { availableUpdate, checkUpdate, initUpdater, installUpdate, updater } from './updater';
 
 type Tab = AppPage;
@@ -140,15 +138,6 @@ onMounted(async () => {
       void installUpdate();
     }
   });
-  await onTrayPlay(({ client, launch }) => {
-    void playFromTray(client, launch);
-  });
-
-  // Not before the first-open picker: which game to launch isn't known yet.
-  if (store.settings.autoLaunch && store.settings.clientChosen) {
-    playNow();
-  }
-
   // checkUpdate itself skips while a download is in flight or waiting to relaunch.
   updateCheckTimer = setInterval(() => void checkUpdate(), UPDATE_CHECK_INTERVAL_MS);
 

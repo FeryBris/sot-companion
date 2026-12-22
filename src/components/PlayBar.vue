@@ -1,12 +1,10 @@
 <script setup lang="ts">
 import { computed } from 'vue';
-import { PhPlay } from '@phosphor-icons/vue';
 import {
   currentGamePath,
   goTo,
   pendingCount as computePendingCount,
   pendingUpdateCount as computePendingUpdateCount,
-  playNow,
   store,
   syncNow,
   type AppPage,
@@ -19,17 +17,13 @@ import {
  * current, and read like the Sync page (characters, roster). Now there's an
  * "Update addons" button only when there's something to update, and a
  * problem is one plain sentence with a link to the page that fixes it
- * (the details are there, not here).
+ * (the details are there, not here). There's no Play button: starting the
+ * game from here didn't work with Battle.net (owner, 2026-12-22).
  */
 const pendingCount = computed(computePendingCount);
 const pendingUpdateCount = computed(computePendingUpdateCount);
 
-const canPlay = computed(() => !!currentGamePath() && pendingCount.value === 0 && !store.syncing);
 const canUpdate = computed(() => !!currentGamePath() && !!store.manifest && !store.syncing);
-
-async function play() {
-  await playNow();
-}
 
 interface Status {
   text: string;
@@ -96,10 +90,6 @@ const status = computed<Status>(() => {
     <div class="actions">
       <button v-if="pendingCount > 0" class="sync-btn" :disabled="!canUpdate" @click="syncNow">
         {{ pendingUpdateCount > 0 ? `Update addons (${pendingUpdateCount})` : 'Apply addon changes' }}
-      </button>
-      <button class="play-btn" :disabled="!canPlay" @click="play">
-        Play
-        <PhPlay :size="16" weight="duotone" />
       </button>
     </div>
   </footer>
@@ -186,22 +176,4 @@ const status = computed<Status>(() => {
   cursor: default;
 }
 
-.play-btn {
-  background: linear-gradient(135deg, var(--accent-strong), var(--accent));
-  color: #062028;
-  border: none;
-  border-radius: var(--radius);
-  padding: 10px 28px;
-  font-size: 14px;
-  font-weight: 700;
-  letter-spacing: 0.02em;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.play-btn:disabled {
-  opacity: 0.4;
-  cursor: default;
-}
 </style>

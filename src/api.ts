@@ -14,7 +14,6 @@ import type {
   SyncedCharacter,
   InspectedGear,
   InstalledState,
-  LutrisGame,
   Manifest,
   MyLootResponse,
   HomeOverview,
@@ -75,20 +74,8 @@ export function isSelfUpdateSupported(): Promise<boolean> {
   return invoke('is_self_update_supported')
 }
 
-export function setLaunchCommand(command: string): Promise<Settings> {
-  return invoke('set_launch_command', { command })
-}
-
-export function setHideOnLaunch(enabled: boolean): Promise<Settings> {
-  return invoke('set_hide_on_launch', { enabled })
-}
-
 export function setCloseToTray(enabled: boolean): Promise<Settings> {
   return invoke('set_close_to_tray', { enabled })
-}
-
-export function setAutoLaunch(enabled: boolean): Promise<Settings> {
-  return invoke('set_auto_launch', { enabled })
 }
 
 export function setVerboseLogging(enabled: boolean): Promise<Settings> {
@@ -127,14 +114,6 @@ export function restoreAddon(manifest: Manifest, name: string, force: boolean): 
 
 export function runSync(manifest: Manifest, addonEnabled: Record<string, boolean>): Promise<CombinedSyncResult> {
   return invoke('run_sync', { manifest, addonEnabled })
-}
-
-export function launchGame(): Promise<void> {
-  return invoke('launch_game')
-}
-
-export function listLutrisGames(): Promise<LutrisGame[]> {
-  return invoke('list_lutris_games')
 }
 
 export function getGuildSyncData(): Promise<SyncedCharacter[]> {
@@ -460,11 +439,3 @@ export function onTrayUpdateClicked(handler: () => void): Promise<UnlistenFn> {
   return listen('tray-update-clicked', () => handler())
 }
 
-/** Fired when a tray "Play <game>" item is clicked. `launch` is false when
- *  that game has no folder set up yet - the window has been opened on it
- *  instead (lib.rs: tray_play). */
-export function onTrayPlay(
-  handler: (play: { client: GameClient; launch: boolean }) => void
-): Promise<UnlistenFn> {
-  return listen<{ client: GameClient; launch: boolean }>('tray-play', (e) => handler(e.payload))
-}

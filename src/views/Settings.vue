@@ -1,14 +1,11 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue';
+import { computed, ref } from 'vue';
 import {
   GAME_NAMES,
   confirmGameFolder,
   store,
-  saveAutoLaunch,
   saveCloseToTray,
-  saveHideOnLaunch,
   saveGamePath,
-  saveLaunchCommand,
   signInWithDiscord,
   signOutDiscord,
   ENABLED_GAMES,
@@ -18,7 +15,6 @@ import {
 } from '../store';
 import { isWindows } from '../platform';
 import * as api from '../api';
-import type { LutrisGame } from '../types';
 import { getVersion } from '@tauri-apps/api/app';
 import PageHelp from '../components/PageHelp.vue';
 import { availableUpdate, checkUpdate, installUpdate, updater } from '../updater';
@@ -34,9 +30,6 @@ const checkedAt = computed(() =>
     : ''
 );
 
-const launchCmdDraft = ref(store.settings.launchCommand ?? '');
-const launchCmdSaved = ref(false);
-
 const platformTab = ref<'windows' | 'linux'>(isWindows() ? 'windows' : 'linux');
 
 /** The folder path for whichever tab is currently selected — not
@@ -44,17 +37,6 @@ const platformTab = ref<'windows' | 'linux'>(isWindows() ? 'windows' : 'linux');
  *  browsable/editable for reference either way. */
 const currentTabGamePath = computed(() =>
   platformTab.value === 'windows' ? store.settings.gamePathWindows : store.settings.gamePathLinux
-);
-
-const lutrisGames = ref<LutrisGame[]>([]);
-const lutrisLoading = ref(false);
-const lutrisError = ref('');
-
-watch(
-  () => store.settings.launchCommand,
-  (v) => {
-    launchCmdDraft.value = v ?? '';
-  }
 );
 
 const gameName = computed(() => GAME_NAMES[store.settings.activeClient]);
@@ -78,37 +60,6 @@ async function browseGameFolder() {
   await saveGamePath(path, platformTab.value);
 }
 
-async function saveLaunchCmd() {
-  await saveLaunchCommand(launchCmdDraft.value.trim());
-  launchCmdSaved.value = true;
-  setTimeout(() => (launchCmdSaved.value = false), 1500);
-}
-
-async function detectLutrisGames() {
-  lutrisLoading.value = true;
-  lutrisError.value = '';
-  lutrisGames.value = [];
-  try {
-    lutrisGames.value = await api.listLutrisGames();
-    if (lutrisGames.value.length === 0) {
-      lutrisError.value = 'Lutris is installed, but its library is empty.';
-    }
-  } catch (e) {
-    lutrisError.value = String(e);
-  } finally {
-    lutrisLoading.value = false;
-  }
-}
-
-function pickLutrisGame(game: LutrisGame) {
-  launchCmdDraft.value = game.launchCommand;
-  lutrisGames.value = [];
-}
-
-async function onHideOnLaunchChange(e: Event) {
-  await saveHideOnLaunch((e.target as HTMLInputElement).checked);
-}
-
 async function onCloseToTrayChange(e: Event) {
   await saveCloseToTray((e.target as HTMLInputElement).checked);
 }
@@ -117,9 +68,6 @@ async function onNotificationsChange(e: Event) {
   store.settings = await api.setNotificationsOff(!(e.target as HTMLInputElement).checked);
 }
 
-async function onAutoLaunchChange(e: Event) {
-  await saveAutoLaunch((e.target as HTMLInputElement).checked);
-}
 </script>
 
 <template>
@@ -146,14 +94,6 @@ async function onAutoLaunchChange(e: Event) {
             <code>~/Games/world-of-warcraft/drive_c/Program Files (x86)/World of Warcraft</code>.
           </li>
         </ul>
-        <h3>Custom launch command (Linux)</h3>
-        <p>
-          Leave it empty to start <code>Wow.exe</code> directly through Wine, or through Steam when
-          the folder is inside a Steam/Proton prefix (<code>steamapps/compatdata/…</code>). With
-          Lutris, <strong>Detect Lutris games</strong> picks yours. Bottles, CrossOver and other
-          Wine prefixes need the command typed in; <code>{game_path}</code> is replaced with the
-          folder above.
-        </p>
         <h3>Discord account</h3>
         <p>
           Links your Discord identity, so your characters, logs and backups go to your account on
@@ -189,37 +129,6 @@ async function onAutoLaunchChange(e: Event) {
           <input class="path" type="text" readonly :value="currentTabGamePath ?? 'Not set'" />
           <button class="btn" @click="browseGameFolder">Browse...</button>
         </div>
-
-        <template v-if="platformTab === 'linux'">
-          <div class="panel-divider"></div>
-          <label class="panel-sublabel">Custom Launch Command (optional)</label>
-          <div class="row">
-            <input
-              class="path"
-              type="text"
-              v-model="launchCmdDraft"
-              placeholder="e.g. lutris lutris:rungame/world-of-warcraft"
-            />
-            <button class="btn" @click="saveLaunchCmd">
-              {{ launchCmdSaved ? 'Saved' : 'Save' }}
-            </button>
-          </div>
-
-          <div class="row lutris-row">
-            <button class="btn" :disabled="lutrisLoading" @click="detectLutrisGames">
-              {{ lutrisLoading ? 'Looking for Lutris…' : 'Detect Lutris games' }}
-            </button>
-          </div>
-          <p v-if="lutrisError" class="hint error">{{ lutrisError }}</p>
-          <ul v-if="lutrisGames.length" class="lutris-list">
-            <li v-for="game in lutrisGames" :key="game.id">
-              <button class="lutris-game" @click="pickLutrisGame(game)">
-                {{ game.name }}
-                <span class="lutris-runner">{{ game.runner }}</span>
-              </button>
-            </li>
-          </ul>
-        </template>
       </div>
     </section>
 
@@ -228,22 +137,10 @@ async function onAutoLaunchChange(e: Event) {
       <label class="checkbox-row">
         <input
           type="checkbox"
-          :checked="store.settings.hideOnLaunch"
-          @change="onHideOnLaunchChange"
-        />
-        Hide SoT Companion in the system tray once the game starts
-      </label>
-      <label class="checkbox-row">
-        <input
-          type="checkbox"
           :checked="store.settings.closeToTray"
           @change="onCloseToTrayChange"
         />
         Hide to the system tray when closing the SoT Companion window
-      </label>
-      <label class="checkbox-row">
-        <input type="checkbox" :checked="store.settings.autoLaunch" @change="onAutoLaunchChange" />
-        Automatically sync and start the game when SoT Companion opens
       </label>
       <label class="checkbox-row">
         <input
@@ -388,60 +285,12 @@ async function onAutoLaunchChange(e: Event) {
   margin-top: 0;
 }
 
-.panel-divider {
-  border-top: 1px solid var(--accent-dim);
-  margin: 14px 0;
-}
 
-.panel-sublabel {
-  display: block;
-  font-size: 11px;
-  font-weight: 600;
-  color: var(--text-dim);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  margin-bottom: 8px;
-}
 
-.lutris-row {
-  margin-top: 10px;
-}
 
-.lutris-list {
-  list-style: none;
-  margin: 8px 0 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  max-height: 200px;
-  overflow-y: auto;
-}
 
-.lutris-game {
-  width: 100%;
-  text-align: left;
-  background: var(--bg-panel);
-  border: 1px solid var(--border);
-  color: var(--text);
-  border-radius: var(--radius);
-  padding: 8px 12px;
-  font-size: 13px;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-}
 
-.lutris-game:hover {
-  border-color: var(--accent-dim);
-}
 
-.lutris-runner {
-  font-size: 11px;
-  color: var(--text-dim);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-}
 
 .discord-row {
   align-items: center;
