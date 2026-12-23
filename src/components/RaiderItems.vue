@@ -95,7 +95,7 @@ watch(() => store.settings.discordSignedIn, load)
 }
 
 .hint {
-  font-size: 12px;
+  font-size: 11px;
   color: var(--text-dim);
   margin: -4px 0 8px;
 }
@@ -143,9 +143,10 @@ watch(() => store.settings.discordSignedIn, load)
   line-height: 1.4;
 }
 
+/* As on the SoT addon rows (Addons.vue's .btn.small and AddonRow's badge). */
 .btn.small {
-  padding: 4px 10px;
-  font-size: 12px;
+  padding: 5px 10px;
+  font-size: 11px;
   flex-shrink: 0;
 }
 </style>
