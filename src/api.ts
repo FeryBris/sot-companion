@@ -80,6 +80,11 @@ export function setVerboseLogging(enabled: boolean): Promise<Settings> {
   return invoke('set_verbose_logging', { enabled })
 }
 
+/** The game folders found in the usual install places (Rust find_game_folders). */
+export function findGameFolders(): Promise<{ client: GameClient; folder: string }[]> {
+  return invoke('find_game_folders')
+}
+
 export function pickGameFolder(): Promise<string | null> {
   return invoke('pick_game_folder')
 }

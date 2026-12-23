@@ -12,6 +12,7 @@ import {
   store,
   supports,
   sotAddonNames,
+  findGameFolder,
 } from '../store';
 import { openCharacterPage } from '../api';
 import type { SyncedCharacter } from '../types';
@@ -83,6 +84,11 @@ const gameName = computed(() => GAME_NAMES[store.settings.activeClient]);
 const accountLegacies = computed(() =>
   store.settings.activeClient === 'forever' ? legacyByAccount(store.guildSyncData) : [],
 );
+// Not in the usual places: Settings, to choose it with Browse.
+async function findOrChoose() {
+  if (!(await findGameFolder(true))) goTo('settings');
+}
+
 const characterAddon = computed(() => sotAddonStatus(sotAddonNames().characters));
 
 // Re-render "5 min ago" once a minute.
@@ -187,7 +193,7 @@ function viewCharacterOnWeb(character: SyncedCharacter) {
       <!-- Empty states: say what's missing, offer the button that fixes it. -->
       <div v-else-if="!currentGamePath()" class="empty">
         <p>No {{ gameName }} folder chosen yet — SoT Companion reads your characters from it.</p>
-        <button class="action" @click="goTo('settings')">Choose the {{ gameName }} folder</button>
+        <button class="action" @click="findOrChoose">Find the {{ gameName }} folder</button>
       </div>
 
       <div v-else-if="!store.guildSyncData.length && characterAddon === 'missing'" class="empty">

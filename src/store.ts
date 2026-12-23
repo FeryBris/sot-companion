@@ -405,6 +405,7 @@ export async function chooseClient(client: GameClient) {
   if (!store.settings.clientChosen) {
     store.settings = await api.setActiveClient(client)
   }
+  void findGameFolder()
 }
 
 /** The game path for whichever OS this is actually running on — same
@@ -450,6 +451,7 @@ export async function init() {
     void refreshAndAutoSyncGuild()
   })
 
+  void findGameFolder()
   await refreshManifest()
   // Guild status first, so the roster auto-upload knows who's guild master.
   void refreshMe().then(() => refreshAndAutoSyncGuild())
@@ -859,6 +861,33 @@ export async function refreshInstalledState() {
     store.installedError = errorText(e)
   }
 }
+
+/** Looks for the active game's folder in the usual install places and asks
+ *  to use it (the folder window shows no files, so members got lost there).
+ *  Returns false when none was found. On start it asks once per app run and
+ *  only while no folder is set; Settings' Find button asks every time. */
+export async function findGameFolder(fromSettings = false): Promise<boolean> {
+  if (!fromSettings && (autoFindAsked || currentGamePath() || !store.settings.clientChosen)) return true
+  autoFindAsked = true
+  const client = store.settings.activeClient
+  const found = (await api.findGameFolders()).filter((g) => g.client === client)
+  if (!found.length) return false
+  const game = GAME_NAMES[client]
+  for (const { folder } of found) {
+    const ok = await requestConfirm({
+      title: `${game} game folder`,
+      message: `${game} is installed here:\n${folder}\n\nUse this folder? SoT addons install into its Interface/AddOns.`,
+      confirmLabel: 'Use This Folder',
+      danger: false,
+    })
+    if (ok) {
+      await saveGamePath(folder, isWindows() ? 'windows' : 'linux')
+      return true
+    }
+  }
+  return true
+}
+let autoFindAsked = false
 
 export async function saveGamePath(path: string, platform: 'windows' | 'linux') {
   store.settings = platform === 'windows' ? await api.setGamePathWindows(path) : await api.setGamePathLinux(path)

@@ -227,6 +227,7 @@ pub fn run() {
       commands::fetch_companion_me,
       commands::set_auto_upload,
       commands::detect_game_client,
+      commands::find_game_folders,
       commands::set_close_to_tray,
       commands::set_verbose_logging,
       commands::pick_game_folder,

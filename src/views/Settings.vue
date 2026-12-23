@@ -13,6 +13,7 @@ import {
   setAutoUpload,
   supports,
   sotAddonNames,
+  findGameFolder,
 } from '../store';
 import { isWindows } from '../platform';
 import * as api from '../api';
@@ -41,6 +42,18 @@ const currentTabGamePath = computed(() =>
 );
 
 const gameName = computed(() => GAME_NAMES[store.settings.activeClient]);
+
+const notFound = ref(false);
+const finding = ref(false);
+
+async function findFolder() {
+  finding.value = true;
+  try {
+    notFound.value = !(await findGameFolder(true));
+  } finally {
+    finding.value = false;
+  }
+}
 
 async function browseGameFolder() {
   let path = await api.pickGameFolder();
@@ -129,10 +142,22 @@ async function onNotificationsChange(e: Event) {
       <div class="platform-panel">
         <div class="row">
           <input class="path" type="text" readonly :value="currentTabGamePath ?? 'Not set'" />
+          <button
+            v-if="platformTab === (isWindows() ? 'windows' : 'linux')"
+            class="btn"
+            :disabled="finding"
+            @click="findFolder"
+          >
+            Find
+          </button>
           <button class="btn" @click="browseGameFolder">Browse...</button>
         </div>
+        <p v-if="notFound" class="hint error">
+          {{ gameName }} wasn't found in the usual places. Use Browse... to choose its folder.
+        </p>
         <p class="hint">
-          Open the <code>_forever_</code> folder (the one with <code>Interface</code> and
+          Find looks for {{ gameName }} where Battle.net and Steam usually install it. Or use
+          Browse...: open the <code>_forever_</code> folder (the one with <code>Interface</code> and
           <code>WTF</code> in it) and click Select Folder. The window shows only folders, so you
           won't see <code>Wow.exe</code> there; that's fine. Picking
           <code>World of Warcraft</code> above it works too.

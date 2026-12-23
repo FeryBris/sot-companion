@@ -451,6 +451,103 @@ pub fn detect_game_client(path: String) -> Option<DetectedGame> {
     })
 }
 
+/// The game folders on this PC that the usual install places hold, for
+/// filling in the game folder without the folder window (which shows no
+/// files, so members went looking for Wow.exe in vain). Only folders with
+/// Wow.exe: Forever's `_forever_` (by its .flavor.info), WotLK's with no
+/// .flavor.info. Other Blizzard games (retail, Classic) are skipped.
+#[tauri::command]
+pub fn find_game_folders() -> Vec<DetectedGame> {
+    let mut found = Vec::new();
+    let mut seen = std::collections::HashSet::new();
+    for root in game_folder_candidates() {
+        if !root.is_dir() {
+            continue;
+        }
+        let mut dirs = vec![root.clone()];
+        dirs.extend(child_dirs(&root));
+        for dir in dirs {
+            let Some(game) = detect_game_in(&dir) else { continue };
+            let key = std::fs::canonicalize(&dir).unwrap_or(dir);
+            if seen.insert(key) {
+                found.push(game);
+            }
+        }
+    }
+    found
+}
+
+/// `dir` itself holds Wow.exe (no looking further down).
+fn detect_game_in(dir: &Path) -> Option<DetectedGame> {
+    scan_dir_for_exe(dir)?;
+    let client = match std::fs::read_to_string(dir.join(".flavor.info")).ok() {
+        Some(flavor) if flavor.contains("wowf") => GameClient::Forever,
+        Some(_) => return None,
+        None => GameClient::Wotlk,
+    };
+    Some(DetectedGame { client, folder: dir.to_string_lossy().into_owned() })
+}
+
+fn child_dirs(dir: &Path) -> Vec<PathBuf> {
+    std::fs::read_dir(dir)
+        .map(|entries| entries.flatten().map(|e| e.path()).filter(|p| p.is_dir()).collect())
+        .unwrap_or_default()
+}
+
+/// The World of Warcraft folders to look in: Battle.net's usual places on
+/// every drive (Windows); Steam's Proton prefixes, Lutris's ~/Games and
+/// plain Wine (Linux).
+fn game_folder_candidates() -> Vec<PathBuf> {
+    let mut out = Vec::new();
+    if cfg!(target_os = "windows") {
+        for letter in 'C'..='Z' {
+            let drive = PathBuf::from(format!("{letter}:\\"));
+            if !drive.is_dir() {
+                continue;
+            }
+            for rel in [
+                r"Program Files (x86)\World of Warcraft",
+                r"Program Files\World of Warcraft",
+                r"World of Warcraft",
+                r"Games\World of Warcraft",
+                r"Battle.net\World of Warcraft",
+            ] {
+                out.push(drive.join(rel));
+            }
+        }
+        return out;
+    }
+    let Some(home) = dirs::home_dir() else { return out };
+    let wow = Path::new("drive_c").join("Program Files (x86)").join("World of Warcraft");
+    let mut steam_libraries = Vec::new();
+    for steam in [".steam/steam", ".local/share/Steam", ".var/app/com.valvesoftware.Steam/.local/share/Steam"] {
+        let steam = home.join(steam);
+        steam_libraries.push(steam.clone());
+        steam_libraries.extend(steam_library_paths(&steam));
+    }
+    for library in steam_libraries {
+        for prefix in child_dirs(&library.join("steamapps").join("compatdata")) {
+            out.push(prefix.join("pfx").join(&wow));
+        }
+    }
+    for prefix in child_dirs(&home.join("Games")) {
+        out.push(prefix.join(&wow));
+    }
+    out.push(home.join(".wine").join(&wow));
+    out
+}
+
+/// Steam's other library folders (other drives), from libraryfolders.vdf.
+fn steam_library_paths(steam: &Path) -> Vec<PathBuf> {
+    let Ok(text) = std::fs::read_to_string(steam.join("steamapps").join("libraryfolders.vdf")) else {
+        return Vec::new();
+    };
+    text.lines()
+        .filter(|line| line.trim_start().starts_with("\"path\""))
+        .filter_map(|line| line.trim().trim_end_matches('"').rsplit('"').next().map(PathBuf::from))
+        .collect()
+}
+
 #[derive(serde::Serialize)]
 pub struct DetectedGame {
     pub client: GameClient,
