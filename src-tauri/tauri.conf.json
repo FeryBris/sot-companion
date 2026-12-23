@@ -2,7 +2,7 @@
   "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
   "productName": "SoT Companion",
   "mainBinaryName": "sot-companion",
-  "version": "0.1.31",
+  "version": "0.1.32",
   "identifier": "sk.sot.companion",
   "build": {
     "frontendDist": "../dist",
