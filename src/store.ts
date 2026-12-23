@@ -1,6 +1,6 @@
 import { reactive } from 'vue'
 import * as api from './api'
-import { checkHomeNotifications, resetNotifications } from './notifications'
+import { checkHomeNotifications, notifyReload, resetNotifications } from './notifications'
 import { isWindows } from './platform'
 import type {
   AddonEntry,
@@ -88,6 +88,8 @@ interface Store {
   homeOverview: HomeOverview | null
   homeOverviewLoading: boolean
   homeOverviewError: string
+  /** New website data was written while the game ran: it shows after a /reload. */
+  reloadHint: boolean
   homeOverviewFetchedAt: number | null
   myLootLoading: boolean
   myLootError: string
@@ -148,6 +150,7 @@ export const store = reactive<Store>({
   homeOverview: null,
   homeOverviewLoading: false,
   homeOverviewError: '',
+  reloadHint: false,
   homeOverviewFetchedAt: null,
   myLootLoading: false,
   myLootError: '',
@@ -509,7 +512,15 @@ export async function refreshHomeOverview() {
 export async function refreshAddonData() {
   if (!supports('siteOverview') || !store.settings.discordSignedIn || !currentGamePath()) return
   try {
-    await api.refreshAddonData()
+    const written = await api.refreshAddonData()
+    // The game reads the file at login and /reload only. Gone with the game.
+    const running = await api.isGameRunning()
+    if (written && running && !store.reloadHint) {
+      store.reloadHint = true
+      notifyReload()
+    } else if (!running) {
+      store.reloadHint = false
+    }
   } catch (e) {
     console.warn('addon data:', errorText(e))
   }

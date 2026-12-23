@@ -31,6 +31,8 @@ interface Status {
   /** Where the fix is, shown as an "Open ..." link. */
   page?: AppPage;
   pageLabel?: string;
+  /** Can be closed (the /reload hint). */
+  dismiss?: boolean;
 }
 
 const status = computed<Status>(() => {
@@ -58,6 +60,9 @@ const status = computed<Status>(() => {
   if (store.syncError) {
     return { text: "Some SoT addons couldn't be updated.", tone: 'problem', page: 'addons', pageLabel: 'Open Addons' };
   }
+  if (store.reloadHint) {
+    return { text: 'New data from the website: type /reload in the game to see it.', tone: 'busy', dismiss: true };
+  }
   if (pendingUpdateCount.value > 0) {
     return { text: `${pendingUpdateCount.value} SoT addon update(s) available.`, tone: 'dim' };
   }
@@ -73,6 +78,9 @@ const status = computed<Status>(() => {
         {{ status.text }}
         <button v-if="status.page" class="status-link" @click="goTo(status.page)">
           {{ status.pageLabel }}
+        </button>
+        <button v-if="status.dismiss" class="status-link" @click="store.reloadHint = false">
+          OK
         </button>
       </div>
       <div v-if="store.syncing" class="progress-track">

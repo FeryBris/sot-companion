@@ -214,6 +214,11 @@ export function refreshAddonData(): Promise<boolean> {
   return invoke('refresh_addon_data')
 }
 
+/** Whether WoW runs on this PC (Rust is_game_running). */
+export function isGameRunning(): Promise<boolean> {
+  return invoke('is_game_running')
+}
+
 /** SoTEPGP's ledger and the item names in the SoT SavedVariables (Loot page). */
 export function getLocalLoot(): Promise<LocalLoot> {
   return invoke('get_local_loot')

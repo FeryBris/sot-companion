@@ -1537,6 +1537,45 @@ async fn refresh_addon_data_inner(app: &AppHandle, state: &State<'_, AppState>) 
     crate::addon_data::write(Path::new(&game_path), &data)
 }
 
+/// Whether WoW runs on this PC: website data written meanwhile reaches the
+/// game only after a /reload, which the Companion then says.
+#[tauri::command]
+pub fn is_game_running() -> bool {
+    game_running()
+}
+
+#[cfg(target_os = "windows")]
+fn game_running() -> bool {
+    use std::os::windows::process::CommandExt;
+    const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+    let Ok(out) = std::process::Command::new("tasklist")
+        .args(["/FO", "CSV", "/NH"])
+        .creation_flags(CREATE_NO_WINDOW)
+        .output()
+    else {
+        return false;
+    };
+    let text = String::from_utf8_lossy(&out.stdout).to_lowercase();
+    WOW_EXE_NAMES.iter().any(|name| text.contains(&format!("\"{name}\"")))
+}
+
+/// Linux: the game runs under Wine or Proton, so its process is named after
+/// the loader; its command line still names Wow.exe.
+#[cfg(not(target_os = "windows"))]
+fn game_running() -> bool {
+    let Ok(entries) = std::fs::read_dir("/proc") else {
+        return false;
+    };
+    entries.flatten().any(|entry| {
+        std::fs::read(entry.path().join("cmdline"))
+            .map(|cmdline| {
+                let cmdline = String::from_utf8_lossy(&cmdline).to_lowercase();
+                WOW_EXE_NAMES.iter().any(|name| cmdline.contains(name))
+            })
+            .unwrap_or(false)
+    })
+}
+
 #[derive(serde::Deserialize)]
 struct PairResponse {
     token: String,

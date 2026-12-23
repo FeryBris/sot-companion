@@ -51,6 +51,11 @@ function notify(title: string, body: string) {
   })
 }
 
+/** New website data while the game runs: it shows after a /reload. */
+export function notifyReload() {
+  notify('New data from the website', 'Type /reload in the game to see it in the SoT addon.')
+}
+
 /** Forgets what was told (sign-out: the next account starts fresh). */
 export function resetNotifications() {
   localStorage.removeItem(KEY)
