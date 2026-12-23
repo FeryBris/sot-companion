@@ -1684,6 +1684,10 @@ struct MeResponse {
     user: MeUser,
     #[serde(rename = "guildRoster")]
     guild_roster: Option<serde_json::Value>,
+    /// Character name -> Tank, Healer or Damage (the card art); an empty
+    /// list (`[]`) or a site from before it: none.
+    #[serde(rename = "characterRoles", default)]
+    character_roles: serde_json::Value,
 }
 
 #[derive(serde::Deserialize)]
@@ -1710,6 +1714,8 @@ pub struct CompanionMe {
     settings: Settings,
     #[serde(rename = "guildRoster")]
     guild_roster: Option<serde_json::Value>,
+    #[serde(rename = "characterRoles")]
+    character_roles: serde_json::Value,
 }
 
 /// GET /me: who the signed-in user is on the site (officer, council, guild
@@ -1757,7 +1763,7 @@ pub async fn fetch_companion_me(app: AppHandle, state: State<'_, AppState>) -> R
         if was_blocked && !s.not_guild_member {
             crate::forever_fight_queue::upload_pending(&app);
         }
-        Ok(CompanionMe { settings: s, guild_roster: body.guild_roster })
+        Ok(CompanionMe { settings: s, guild_roster: body.guild_roster, character_roles: body.character_roles })
     }
     .await;
     crate::debug_log::log_on_err(&app, "fetch_companion_me", result)

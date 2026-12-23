@@ -34,17 +34,17 @@ const cardImage = (name: string): string | undefined => cardModules[`../assets/c
 
 // Class -> its art per role (the website's talent tree keys). Forever has
 // one spec per class, so the role picks it: a healing paladin gets Holy's.
-const SPEC: Record<string, { DAMAGER: string; TANK?: string; HEALER?: string }> = {
-  warrior: { DAMAGER: 'arms', TANK: 'protection' },
-  paladin: { DAMAGER: 'retribution', TANK: 'protection', HEALER: 'holy' },
-  hunter: { DAMAGER: 'marksmanship' },
-  rogue: { DAMAGER: 'assassination' },
-  priest: { DAMAGER: 'shadow', HEALER: 'holy' },
-  shaman: { DAMAGER: 'elemental', HEALER: 'restoration' },
-  mage: { DAMAGER: 'fire' },
-  warlock: { DAMAGER: 'destruction' },
-  druid: { DAMAGER: 'balance', TANK: 'feralcombat', HEALER: 'restoration' },
-  deathknight: { DAMAGER: 'unholy', TANK: 'blood' },
+const SPEC: Record<string, { Damage: string; Tank?: string; Healer?: string }> = {
+  warrior: { Damage: 'arms', Tank: 'protection' },
+  paladin: { Damage: 'retribution', Tank: 'protection', Healer: 'holy' },
+  hunter: { Damage: 'marksmanship' },
+  rogue: { Damage: 'assassination' },
+  priest: { Damage: 'shadow', Healer: 'holy' },
+  shaman: { Damage: 'elemental', Healer: 'restoration' },
+  mage: { Damage: 'fire' },
+  warlock: { Damage: 'destruction' },
+  druid: { Damage: 'balance', Tank: 'feralcombat', Healer: 'restoration' },
+  deathknight: { Damage: 'unholy', Tank: 'blood' },
 };
 
 // Fallback when a specific gender/race/class combo has no portrait (not
@@ -118,14 +118,15 @@ function ago(ms: number): string {
   return new Date(ms).toLocaleString();
 }
 
-/** The card's class art (by the addon's role) and race icon. */
+/** The card's class art and race icon. The role is the website's (most
+ *  attended signups, else the assigned one): the game always says DAMAGER. */
 function cardArt(character: SyncedCharacter): { art?: string; face?: string } {
   const gender = (character.gender ?? 'Male').toLowerCase() === 'female' ? 'female' : 'male';
   const race = RACE_KEY[character.race ?? ''] ?? (character.race ?? '').toLowerCase();
   const cls = (CLASS_KEY[(character.class ?? '').toUpperCase()] ?? (character.class ?? '').toLowerCase()).replace(/_/g, '');
   const specs = SPEC[cls];
-  const role = ((character.talents as unknown as { role?: string } | null)?.role ?? '').toUpperCase() as 'DAMAGER' | 'TANK' | 'HEALER';
-  const spec = specs ? (specs[role] ?? specs.DAMAGER) : undefined;
+  const role = (store.characterRoles[character.name] ?? 'Damage') as 'Damage' | 'Tank' | 'Healer';
+  const spec = specs ? (specs[role] ?? specs.Damage) : undefined;
   return {
     art: spec ? cardImage(`spec-${cls}-${spec}`) : undefined,
     face: cardImage(`race-${race}_${gender}`),
