@@ -762,7 +762,7 @@ export function confirmGameFolder(path: string, detected: GameClient | null): Pr
   const active = GAME_NAMES[store.settings.activeClient]
   const message =
     detected === null
-      ? `No Wow.exe was found in\n${path}\n\nPick the folder that contains Wow.exe.`
+      ? `No Wow.exe was found in\n${path}\n\nPick the _forever_ folder (the one with Interface and WTF in it), or World of Warcraft above it. The folder window doesn't show Wow.exe itself.`
       : `This looks like a ${GAME_NAMES[detected]} folder, but you are setting up ${active}:\n${path}`
   return requestConfirm({
     title: `${active} game folder`,

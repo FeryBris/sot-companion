@@ -595,7 +595,7 @@ pub async fn pick_game_folder(app: AppHandle) -> Result<Option<String>, String> 
     let (tx, rx) = std::sync::mpsc::channel();
     app.dialog()
         .file()
-        .set_title("Select your World of Warcraft folder")
+        .set_title("Select the _forever_ folder (or World of Warcraft)")
         .pick_folder(move |folder| {
             let _ = tx.send(folder);
         });

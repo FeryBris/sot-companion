@@ -77,8 +77,9 @@ async function onNotificationsChange(e: Event) {
       <PageHelp title="Settings">
         <h3>Game folder</h3>
         <p>
-          The {{ gameName }} folder that contains <code>Wow.exe</code>; SoT addons install into its
-          <code>Interface/AddOns</code>.<template v-if="ENABLED_GAMES.length > 1"> Each game has
+          The {{ gameName }} folder that contains <code>Wow.exe</code>, <code>Interface</code> and
+          <code>WTF</code>; SoT addons install into its <code>Interface/AddOns</code>. The folder
+          window shows only folders, not <code>Wow.exe</code>: open the folder and select it.<template v-if="ENABLED_GAMES.length > 1"> Each game has
           its own folder: switch games at the top of the sidebar.</template>
         </p>
         <ul>
@@ -129,6 +130,12 @@ async function onNotificationsChange(e: Event) {
           <input class="path" type="text" readonly :value="currentTabGamePath ?? 'Not set'" />
           <button class="btn" @click="browseGameFolder">Browse...</button>
         </div>
+        <p class="hint">
+          Open the <code>_forever_</code> folder (the one with <code>Interface</code> and
+          <code>WTF</code> in it) and click Select Folder. The window shows only folders, so you
+          won't see <code>Wow.exe</code> there; that's fine. Picking
+          <code>World of Warcraft</code> above it works too.
+        </p>
       </div>
     </section>
 
