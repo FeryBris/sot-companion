@@ -36,7 +36,7 @@ function openOnWeb() {
       </div>
     </div>
     <p v-if="legacy.points === null" class="legacy-dim legacy-note">
-      Update SoTCharacterSync (0.7.0) for the points.
+      Update the SoT addon for the points.
     </p>
 
     <div v-if="legacy.lastEarned" class="legacy-row">

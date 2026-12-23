@@ -1085,7 +1085,7 @@ async fn sync_guild_roster_to_web_inner(
         .ok_or_else(|| "sign in with Discord first".to_string())?;
 
     let data = crate::guild_roster::read_guild_roster(Path::new(&game_path))?
-        .ok_or_else(|| "no guild roster data found yet — run SoTGuildSync first".to_string())?;
+        .ok_or_else(|| "no guild roster data found yet — log in with SoT_Guild first".to_string())?;
 
     if data.members.is_empty() {
         return Err("guild roster is empty".to_string());
@@ -1096,7 +1096,7 @@ async fn sync_guild_roster_to_web_inner(
     // the game.
     let payload = match s.active_client {
         GameClient::Forever => crate::guild_roster::read_guild_roster_json(Path::new(&game_path))?
-            .ok_or_else(|| "no guild roster data found yet — run SoTGuildSync first".to_string())?,
+            .ok_or_else(|| "no guild roster data found yet — log in with SoT_Guild first".to_string())?,
         GameClient::Wotlk => serde_json::json!({ "members": data.members, "client": "wotlk" }),
     };
 
@@ -1393,7 +1393,7 @@ async fn sync_epgp_to_web_inner(
         .ok_or_else(|| "sign in with Discord first".to_string())?;
 
     let export = crate::epgp_sync::read_epgp_export(Path::new(&game_path))?
-        .ok_or_else(|| "no EPGP export yet — log out or /reload in game with SoTEPGP".to_string())?;
+        .ok_or_else(|| "no EPGP export yet — log out or /reload in game with SoT_EPGP".to_string())?;
 
     let url = format!("{}/epgp/sync", crate::config::api_base_url());
     let resp = state

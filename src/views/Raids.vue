@@ -74,7 +74,7 @@ function state(r: RecordedRaid): { text: string; tone: string } {
           <p>
             <strong>Sync</strong> opens Sync > Raids: upload raids one by one or all at once
             (with their progress), mark extra runs as not the main raid, ignore what shouldn't go
-            up, and upload SoTEPGP's ledger.
+            up, and upload SoT_EPGP's ledger.
           </p>
         </PageHelp>
       </div>
@@ -84,7 +84,7 @@ function state(r: RecordedRaid): { text: string; tone: string } {
       <div>
         <div class="raid-title">
           <span class="zone">EPGP</span>
-          <span class="difficulty">SoTEPGP</span>
+          <span class="difficulty">SoT_EPGP</span>
         </div>
         <div class="raid-meta">
           {{ epgp.entries }} rows · saved

@@ -39,7 +39,7 @@ pub fn read_epgp_export(game_path: &Path) -> Result<Option<EpgpExport>, String> 
 
 fn parse_export(json: String) -> Result<EpgpExport, String> {
     let parsed: serde_json::Value =
-        serde_json::from_str(&json).map_err(|e| format!("SoTEPGP export isn't valid JSON: {e}"))?;
+        serde_json::from_str(&json).map_err(|e| format!("SoT_EPGP export isn't valid JSON: {e}"))?;
 
     Ok(EpgpExport {
         exported_at: parsed["exportedAt"].as_i64().unwrap_or(0),

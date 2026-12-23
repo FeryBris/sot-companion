@@ -171,13 +171,13 @@ export function syncRaidToWeb(raidId: string, isMain: boolean): Promise<void> {
   return invoke('sync_raid_to_web', { raidId, isMain })
 }
 
-/** SoTEPGP's saved export (when, by whom, how many rows); null before the
+/** SoT_EPGP's saved export (when, by whom, how many rows); null before the
  *  addon has saved one. */
 export function getEpgpExport(): Promise<EpgpExport | null> {
   return invoke('get_epgp_export')
 }
 
-/** Uploads SoTEPGP's whole ledger; the website keeps only the rows it lacks.
+/** Uploads SoT_EPGP's whole ledger; the website keeps only the rows it lacks.
  *  Officer-gated server-side. */
 export function syncEpgpToWeb(): Promise<EpgpSyncResult> {
   return invoke('sync_epgp_to_web')
@@ -219,7 +219,7 @@ export function isGameRunning(): Promise<boolean> {
   return invoke('is_game_running')
 }
 
-/** SoTEPGP's ledger and the item names in the SoT SavedVariables (Loot page). */
+/** SoT_EPGP's ledger and the item names in the SoT SavedVariables (Loot page). */
 export function getLocalLoot(): Promise<LocalLoot> {
   return invoke('get_local_loot')
 }
@@ -329,7 +329,7 @@ export function onSyncProgress(handler: (p: SyncProgress) => void): Promise<Unli
   return listen<SyncProgress>('sync-progress', (event) => handler(event.payload))
 }
 
-/** Fires whenever SoTCharacterSync.lua or SoTGuildSync.lua actually changes
+/** Fires whenever SoT.lua or SoT_Guild.lua actually changes
  *  on disk (see src-tauri/src/watcher.rs) — replaces polling on a timer. */
 export function onGuildDataChanged(handler: () => void): Promise<UnlistenFn> {
   return listen('guild-data-changed', () => handler())

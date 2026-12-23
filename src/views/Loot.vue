@@ -8,7 +8,7 @@ import PageHelp from "../components/PageHelp.vue";
 import type { LedgerEntry, LocalLoot } from "../types";
 
 // Loot: what the SoT addons saved on this PC (owner, 2026-12-12: "new page
-// Loot which would show data from addon savedvariable") - SoTEPGP's ledger
+// Loot which would show data from addon savedvariable") - SoT_EPGP's ledger
 // (standings worked out from it, its history) and the items that dropped
 // in each raid / dungeon SoT recorded. Nothing from the website: Home
 // shows that.
@@ -114,7 +114,7 @@ const baseGp = computed(() => ledger.value?.settings?.baseGp ?? 0);
 const minEp = computed(() => ledger.value?.settings?.minEp ?? 0);
 
 /** EP / GP per character = the sum of their ledger rows; PR = EP / (GP +
- *  base GP), none below min EP - as SoTEPGP and the website compute it. */
+ *  base GP), none below min EP - as SoT_EPGP and the website compute it. */
 const standings = computed(() => {
   const sums = new Map<string, { ep: number; gp: number }>();
   for (const e of entries.value) {
@@ -232,7 +232,7 @@ function signed(n: number): string {
           <p>
             What the SoT addons saved on this PC: <strong>Standings</strong> -
             everyone's EP, GP and priority (PR = EP / (GP + base GP)) from
-            SoTEPGP's ledger; <strong>History</strong> - every ledger row (boss
+            SoT_EPGP's ledger; <strong>History</strong> - every ledger row (boss
             kills, loot, manual EP / GP, undo); <strong>Drops</strong> - the
             items that dropped in each raid or dungeon SoT recorded.
           </p>
@@ -258,7 +258,7 @@ function signed(n: number): string {
         @click="tab = 'standings'"
       >
         Standings
-        <span class="tab-sub">SoTEPGP</span>
+        <span class="tab-sub">SoT_EPGP</span>
       </button>
       <button
         class="tab"
@@ -312,7 +312,7 @@ function signed(n: number): string {
         >
       </p>
       <p v-if="!loading && !ledger" class="empty">
-        No SoTEPGP ledger on this PC. It's saved by an officer's SoT
+        No SoT_EPGP ledger on this PC. It's saved by an officer's SoT
         (SoT_EPGP.lua) on /reload or logout.
       </p>
       <p v-else-if="ledger && !standings.length" class="empty">
@@ -349,7 +349,7 @@ function signed(n: number): string {
     <!-- Ledger history -->
     <template v-else-if="tab === 'history'">
       <p v-if="!loading && !ledger" class="empty">
-        No SoTEPGP ledger on this PC.
+        No SoT_EPGP ledger on this PC.
       </p>
       <p v-else-if="ledger && !history.length" class="empty">
         Nothing matches.

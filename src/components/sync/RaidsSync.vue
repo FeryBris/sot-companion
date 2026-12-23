@@ -7,7 +7,7 @@ import type { EpgpExport, SyncableRaid } from '../../types'
 
 // Sync > Raids: uploads what SoT recorded - each raid (with RCLootCouncil's
 // awards when there are any), the dungeon groups it recorded too (the
-// website files those as dungeon runs) and SoTEPGP's ledger. The Raids page
+// website files those as dungeon runs) and SoT_EPGP's ledger. The Raids page
 // only shows them (owner, 2026-12-11).
 
 interface Row {
@@ -160,12 +160,12 @@ function state(row: Row): { text: string; tone: string } {
     </div>
     <p v-if="loadError" class="hint error">{{ loadError }}</p>
 
-    <!-- SoTEPGP: one upload sends the whole ledger, the site keeps new rows. -->
+    <!-- SoT_EPGP: one upload sends the whole ledger, the site keeps new rows. -->
     <div v-if="epgp || epgpError" class="raid-card">
       <div>
         <div class="raid-title">
           <span class="zone">EPGP</span>
-          <span class="difficulty">SoTEPGP</span>
+          <span class="difficulty">SoT_EPGP</span>
         </div>
         <div v-if="epgp" class="raid-meta">
           {{ epgp.entries }} rows · saved

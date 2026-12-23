@@ -1,4 +1,4 @@
-// Raids recorded by SoT (SoTRaid) / SoTRaidLootSync, as the Raids page
+// Raids recorded by SoT (older: SoTRaid, SoTRaidLootSync), as the Raids page
 // shows them and Sync > Raids uploads them.
 import type { SyncableRaid } from './types'
 

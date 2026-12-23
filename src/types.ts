@@ -247,9 +247,9 @@ export interface GuildSyncStats {
 }
 
 /** One guild member as reported by GetGuildRosterInfo() via the
- *  SoTGuildSync addon — visible for the WHOLE guild from any single
+ *  SoT_Guild addon — visible for the WHOLE guild from any single
  *  member's client, unlike GuildSyncData which only ever covers the
- *  character actually logged in and running SoTCharacterSync. */
+ *  character actually logged in and running SoT. */
 export interface GuildRosterMember {
   name: string
   class: string | null
@@ -260,11 +260,11 @@ export interface GuildRosterMember {
   publicNote: string | null
   officerNote: string | null
   isOnline: boolean | null
-  /** The only source of this for a character that never runs SoTCharacterSync itself. */
+  /** The only source of this for a character that never runs SoT itself. */
   achievementPoints: number | null
 }
 
-/** Parsed from the SoTGuildSync addon's SavedVariables. */
+/** Parsed from the SoT_Guild addon's SavedVariables. */
 export interface GuildRosterData {
   guildName: string | null
   realm: string | null
@@ -352,7 +352,7 @@ export interface EpgpStanding {
   character: LootCharacter
   ep: number
   gp: number
-  /** null before the first SoTEPGP upload (no base GP to divide by). */
+  /** null before the first SoT_EPGP upload (no base GP to divide by). */
   pr: number | null
 }
 
@@ -408,7 +408,7 @@ export interface HomeOverview {
   recentRaids: RecentRaid[]
 }
 
-/** One row of SoTEPGP's ledger export (deltas; standings are their sums). */
+/** One row of SoT_EPGP's ledger export (deltas; standings are their sums). */
 export interface LedgerEntry {
   id: string
   kind: 'ep' | 'gp' | 'boss' | 'loot' | 'undo' | 'decay' | string
@@ -533,11 +533,11 @@ export interface SyncableCombatLogSession extends CombatLogSession {
   isIgnored: boolean
 }
 
-/** One character from the active game's SoTCharacterSync, as the UI uses
+/** One character from the active game's SoT, as the UI uses
  *  it. WotLK entries are full GuildSyncData; Forever entries are the addon's
  *  own JSON (Rust: commands.rs read_characters) - only these fields are
  *  common to both. */
-/** SoTCharacterSync's `legacy` (0.7.0+ adds points, accountWide, earnedBy). */
+/** SoT's `legacy` (0.7.0+ adds points, accountWide, earnedBy). */
 export interface LegacyExport {
   /** Every completed achievement - not the Legacy Points. */
   completed?: number
@@ -608,18 +608,18 @@ export interface SyncedCharacter {
   updatedAt: number
   /** Which WTF/Account/<name> folder this character came from. */
   account: string
-  /** Forever only (SoTCharacterSync 0.4+) - the Rust side passes the whole
+  /** Forever only (SoT, earlier SoTCharacterSync 0.4+) - the Rust side passes the whole
    *  export through, so these arrive when the addon wrote them. */
   averageItemLevel?: number | null
   talents?: TalentsExport | null
   legacy?: LegacyExport | null
   pvp?: { rank?: number | null; rankMax?: number | null } | null
-  /** SoTCharacterSync 0.6+: every completed quest ID (`completedAt` only for
+  /** SoT, earlier SoTCharacterSync 0.6+: every completed quest ID (`completedAt` only for
    *  quests handed in from 0.5.0 on; an empty one arrives as `[]`). */
   quests?: { completed?: number[]; completedAt?: Record<string, number> | [] } | null
 }
 
-/** Parsed from the SoTCharacterSync addon's SavedVariables — used unchanged
+/** Parsed from the SoT addon's SavedVariables — used unchanged
  *  for both local display and the sync-to-web payload. */
 export interface GuildSyncData {
   name: string
@@ -659,7 +659,7 @@ export interface CompanionMe {
   guildRoster: SiteGuildRoster | null
 }
 
-/** SoTEPGP's export as SoT Companion found it (get_epgp_export). */
+/** SoT_EPGP's export as SoT Companion found it (get_epgp_export). */
 export interface EpgpExport {
   exportedAt: number
   exportedBy: string | null

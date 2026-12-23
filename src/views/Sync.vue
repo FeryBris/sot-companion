@@ -192,11 +192,11 @@ function isoAgo(iso: string | null | undefined): string {
           members see when the roster last reached the website. Raid roles and talent trees come
           from members' public notes ("tank", "heal", "prot", "resto", …).
         </p>
-        <h3>Raids (SoT, SoTEPGP)</h3>
+        <h3>Raids (SoT, SoT_EPGP)</h3>
         <p>
           Officers: the raids SoT recorded, one by one or <strong>Upload all</strong> with its
           progress, the dungeon groups it recorded (the website files them as dungeon runs), and
-          SoTEPGP's ledger. The Raids page shows them; its <strong>Sync</strong> opens this tab.
+          SoT_EPGP's ledger. The Raids page shows them; its <strong>Sync</strong> opens this tab.
         </p>
         <h3>Logs (boss fights)</h3>
         <p>
@@ -280,7 +280,7 @@ function isoAgo(iso: string | null | undefined): string {
         @click="selectedTab = 'raids'"
       >
         Raids
-        <span class="tab-addon">SoT · SoTEPGP</span>
+        <span class="tab-addon">SoT · SoT_EPGP</span>
       </button>
       <button
         v-if="hasLogsTab"
@@ -298,7 +298,7 @@ function isoAgo(iso: string | null | undefined): string {
     <RaidsSync v-if="tab === 'raids'" />
     <LogsSync v-else-if="tab === 'logs'" />
 
-    <!-- Characters: SoTCharacterSync -->
+    <!-- Characters: SoT -->
     <div v-if="tab === 'characters'" class="tab-panel">
       <div class="status">
         <span v-if="store.guildSyncing" class="state busy">Uploading…</span>
@@ -468,7 +468,7 @@ function isoAgo(iso: string | null | undefined): string {
       </table>
     </div>
 
-    <!-- Guild roster: SoTGuildSync. The guild master uploads it; other council
+    <!-- Guild roster: SoT_Guild. The guild master uploads it; other council
          members see its state on the site. -->
     <div v-else-if="tab === 'roster'" class="tab-panel">
       <!-- The guild master: uploads the roster this PC saved. -->

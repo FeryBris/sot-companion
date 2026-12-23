@@ -56,7 +56,7 @@ interface Store {
   guildSyncing: boolean
   guildSyncError: string
   guildLastSyncedAt: number | null
-  /** Full guild roster from the SoTGuildSync addon — unlike guildSyncData,
+  /** Full guild roster from the SoT_Guild addon — unlike guildSyncData,
    *  not scoped to characters logged into on this WoW account. */
   guildRoster: GuildRosterData | null
   /** Set when the last refreshGuildRoster() call failed to read/parse the
@@ -446,7 +446,7 @@ export async function init() {
     store.discordError = message
   })
 
-  // Rust watches SoTCharacterSync.lua/SoTGuildSync.lua directly (see
+  // Rust watches SoT.lua/SoT_Guild.lua directly (see
   // src-tauri/src/watcher.rs) and emits this the moment either actually
   // changes — no need to poll on a timer for something that only ever
   // changes on real WoW-side events.
@@ -526,7 +526,7 @@ export async function refreshAddonData() {
   }
 }
 
-/** Re-reads the SoTCharacterSync addon's SavedVariables snapshot, if any. */
+/** Re-reads the SoT addon's SavedVariables snapshot, if any. */
 export async function refreshGuildSyncData() {
   if (!supports('characterSync') || !currentGamePath()) {
     store.guildSyncData = []
@@ -537,7 +537,7 @@ export async function refreshGuildSyncData() {
     void refreshInspectedGear()
   } catch (e) {
     // A parse failure here almost always means the file watcher fired
-    // while WoW was still mid-write to SoTCharacterSync.lua (e.g. the big
+    // while WoW was still mid-write to SoT.lua (e.g. the big
     // flush on logout) and caught a truncated file — not a real "no data"
     // state. Keep whatever was last successfully read rather than
     // flashing the UI back to empty; the next file-changed event (or app
@@ -575,7 +575,7 @@ async function syncGuildDataToWeb() {
   }
 }
 
-/** Re-reads the SoTGuildSync addon's SavedVariables snapshot, if any. */
+/** Re-reads the SoT_Guild addon's SavedVariables snapshot, if any. */
 export async function refreshGuildRoster() {
   if (!supports('characterSync') || !currentGamePath()) {
     store.guildRoster = null
@@ -587,7 +587,7 @@ export async function refreshGuildRoster() {
     store.guildRosterReadError = ''
   } catch (e) {
     // Same reasoning as refreshGuildSyncData above: a parse failure here
-    // almost always means the file watcher caught SoTGuildSync.lua
+    // almost always means the file watcher caught SoT_Guild.lua
     // mid-write (e.g. the logout flush), not a real "no roster" state -
     // keep whatever was last successfully read rather than flashing the
     // whole roster to empty; the next file-changed event (or app restart)
@@ -625,7 +625,7 @@ async function refreshAndAutoSyncGuild() {
 
 /** Same debounced-auto-sync shape as maybeAutoSyncGuildData, but keyed off
  *  the roster snapshot's own `updatedAt` (a single timestamp for the whole
- *  roster, set whenever SoTGuildSync re-saves) rather than a per-character
+ *  roster, set whenever SoT_Guild re-saves) rather than a per-character
  *  join — there's no per-member identity to track here, just "has the
  *  addon written a newer snapshot than what we last sent". */
 async function maybeAutoSyncGuildRoster() {
@@ -664,7 +664,7 @@ async function syncGuildRosterToWeb() {
   }
 }
 
-/** Sync page's "Sync now": re-read SoTCharacterSync's data and upload it
+/** Sync page's "Sync now": re-read SoT's data and upload it
  *  right away, without the auto-sync debounce. A successful upload counts
  *  for auto-sync too, so the same snapshot isn't sent again a minute later. */
 export async function syncCharactersNow() {
@@ -680,7 +680,7 @@ export async function syncCharactersNow() {
   }
 }
 
-/** Same as syncCharactersNow, for SoTGuildSync's roster. */
+/** Same as syncCharactersNow, for SoT_Guild's roster. */
 export async function syncRosterNow() {
   if (store.guildRosterSyncing) return
   await refreshGuildRoster()

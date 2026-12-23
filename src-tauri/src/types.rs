@@ -126,7 +126,7 @@ pub struct Settings {
     #[serde(default)]
     pub verbose_logging: bool,
     /// Which game SoT Companion is showing. Everything above that belongs to
-    /// one game (game paths, launch command, addon choices)
+    /// one game (game paths, addon choices)
     /// always holds the ACTIVE game's values; the other game's values sit in
     /// `stored_profiles` until `switch_client` swaps them back. Keeping the
     /// active game's values in the original fields means every existing
