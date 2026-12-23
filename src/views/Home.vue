@@ -23,18 +23,29 @@ import { legacyByAccount } from '../legacy';
 import FetchedAgo from '../components/FetchedAgo.vue';
 import PageHelp from '../components/PageHelp.vue';
 
-// Same filenames the guild website uses for portraits (gender-race-class.webp,
-// snake_case, e.g. "male-night_elf-death_knight.webp") — copied locally so
-// SoT Companion doesn't need a network round-trip just to show them.
-const portraitModules = import.meta.glob('../assets/portraits/*.webp', {
+// The card's picture, as the website's CharacterArt: the class's talent
+// art from the game client behind the race icon (tools/forever-art in the
+// website repo). Bundled, so no network round-trip just to show them.
+const cardModules = import.meta.glob('../assets/cards/*.webp', {
   eager: true,
   import: 'default',
 }) as Record<string, string>;
-const portraitsByFile: Record<string, string> = {};
-for (const path in portraitModules) {
-  const file = path.split('/').pop()!;
-  portraitsByFile[file] = portraitModules[path];
-}
+const cardImage = (name: string): string | undefined => cardModules[`../assets/cards/${name}.webp`];
+
+// Class -> its art per role (the website's talent tree keys). Forever has
+// one spec per class, so the role picks it: a healing paladin gets Holy's.
+const SPEC: Record<string, { DAMAGER: string; TANK?: string; HEALER?: string }> = {
+  warrior: { DAMAGER: 'arms', TANK: 'protection' },
+  paladin: { DAMAGER: 'retribution', TANK: 'protection', HEALER: 'holy' },
+  hunter: { DAMAGER: 'marksmanship' },
+  rogue: { DAMAGER: 'assassination' },
+  priest: { DAMAGER: 'shadow', HEALER: 'holy' },
+  shaman: { DAMAGER: 'elemental', HEALER: 'restoration' },
+  mage: { DAMAGER: 'fire' },
+  warlock: { DAMAGER: 'destruction' },
+  druid: { DAMAGER: 'balance', TANK: 'feralcombat', HEALER: 'restoration' },
+  deathknight: { DAMAGER: 'unholy', TANK: 'blood' },
+};
 
 // Fallback when a specific gender/race/class combo has no portrait (not
 // every race/class pairing exists in WotLK) — the generic per-class icon,
@@ -76,6 +87,7 @@ const RACE_KEY: Record<string, string> = {
   Tauren: 'tauren',
   Troll: 'troll',
   BloodElf: 'blood_elf',
+  Skyborne: 'skyborne',
 };
 
 const gameName = computed(() => GAME_NAMES[store.settings.activeClient]);
@@ -106,21 +118,24 @@ function ago(ms: number): string {
   return new Date(ms).toLocaleString();
 }
 
-function portraitSrc(character: SyncedCharacter): string {
-  const gender = (character.gender ?? 'Male').toLowerCase();
-  // Forever can have races and classes WotLK's portraits don't: fall back
-  // to the class icon, never crash the page on a missing field.
+/** The card's class art (by the addon's role) and race icon. */
+function cardArt(character: SyncedCharacter): { art?: string; face?: string } {
+  const gender = (character.gender ?? 'Male').toLowerCase() === 'female' ? 'female' : 'male';
   const race = RACE_KEY[character.race ?? ''] ?? (character.race ?? '').toLowerCase();
-  const cls = CLASS_KEY[(character.class ?? '').toUpperCase()] ?? (character.class ?? '').toLowerCase();
-  const file = `${gender}-${race}-${cls}.webp`;
-  const classIconFile = `${cls.replace(/_/g, '')}.webp`;
-  return portraitsByFile[file] ?? classIconsByFile[classIconFile] ?? portraitsByFile['blank.webp'];
+  const cls = (CLASS_KEY[(character.class ?? '').toUpperCase()] ?? (character.class ?? '').toLowerCase()).replace(/_/g, '');
+  const specs = SPEC[cls];
+  const role = ((character.talents as unknown as { role?: string } | null)?.role ?? '').toUpperCase() as 'DAMAGER' | 'TANK' | 'HEALER';
+  const spec = specs ? (specs[role] ?? specs.DAMAGER) : undefined;
+  return {
+    art: spec ? cardImage(`spec-${cls}-${spec}`) : undefined,
+    face: cardImage(`race-${race}_${gender}`),
+  };
 }
 
 function classIconSrc(rawClass: string | undefined): string {
   const cls = CLASS_KEY[(rawClass ?? '').toUpperCase()] ?? (rawClass ?? '').toLowerCase();
   const classIconFile = `${cls.replace(/_/g, '')}.webp`;
-  return classIconsByFile[classIconFile] ?? portraitsByFile['blank.webp'];
+  return classIconsByFile[classIconFile] ?? '';
 }
 
 // Standard WoW class colors — same convention as the website's own class
@@ -216,7 +231,13 @@ function viewCharacterOnWeb(character: SyncedCharacter) {
             class="character-card"
             :style="{ '--class-color': classColor(character.class) }"
           >
-            <img class="card-portrait" :src="portraitSrc(character)" alt="" />
+            <div
+              class="card-portrait"
+              :style="cardArt(character).art ? { backgroundImage: `url(${cardArt(character).art})` } : undefined"
+            >
+              <img v-if="cardArt(character).face" class="card-face" :src="cardArt(character).face" alt="" />
+              <img v-else class="card-face" :src="classIconSrc(character.class)" alt="" />
+            </div>
 
             <div class="card-level" title="Level">{{ character.level }}</div>
             <img class="card-class-icon" :src="classIconSrc(character.class)" alt="" />
@@ -361,9 +382,22 @@ function viewCharacterOnWeb(character: SyncedCharacter) {
 .card-portrait {
   position: absolute;
   inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding-top: 22%;
+  background-color: #14161a;
+  /* The talent art's figure stands right of centre. */
+  background-position: 78% center;
+  background-size: cover;
+}
+
+.card-face {
+  width: 58%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  border: 2px solid var(--class-color, #888);
+  box-shadow: 0 0 14px rgba(0, 0, 0, 0.75);
 }
 
 .card-level {
