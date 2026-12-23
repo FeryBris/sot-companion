@@ -27,11 +27,10 @@ pub fn load_settings(app: &AppHandle) -> Result<Settings, String> {
             crate::types::GameClient::Forever
         };
         crate::config::set_active_client(client);
-        // Settings::default() alone gives these bools' plain false default
+        // Settings::default() alone gives this bool's plain false default
         // — override for brand-new installs; existing settings.json files
         // keep whatever the player already chose.
         return Ok(Settings {
-            hide_on_launch: true,
             close_to_tray: true,
             active_client: client,
             client_chosen: !crate::config::WOTLK_ENABLED,

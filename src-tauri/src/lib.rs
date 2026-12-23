@@ -20,7 +20,6 @@ mod forever_fight_queue;
 mod forever_log;
 mod forever_log_watcher;
 mod settings;
-mod steam_launch;
 mod sync;
 mod sync_log;
 mod types;
@@ -33,7 +32,7 @@ use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent}
 use tauri::{Emitter, Manager};
 use tauri_plugin_deep_link::DeepLinkExt;
 
-/// Brings the main window back, whether it was hidden (via `hide_on_launch`)
+/// Brings the main window back, whether it was hidden to the tray
 /// or just minimized by the user/window manager — `show()` alone doesn't
 /// undo the latter.
 fn show_main_window(app: &tauri::AppHandle) {
@@ -228,10 +227,7 @@ pub fn run() {
       commands::fetch_companion_me,
       commands::set_auto_upload,
       commands::detect_game_client,
-      commands::set_launch_command,
-      commands::set_hide_on_launch,
       commands::set_close_to_tray,
-      commands::set_auto_launch,
       commands::set_verbose_logging,
       commands::pick_game_folder,
       commands::fetch_manifest,
@@ -241,10 +237,8 @@ pub fn run() {
       commands::delete_addon_forever,
       commands::restore_addon,
       commands::run_sync,
-      commands::launch_game,
       commands::pair_with_code,
       commands::clear_discord_login,
-      commands::list_lutris_games,
       commands::get_guild_sync_data,
       commands::get_inspected_gear,
       commands::sync_guild_data_to_web,

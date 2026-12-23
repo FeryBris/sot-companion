@@ -35,10 +35,7 @@ export interface Manifest {
 export interface Settings {
   gamePathWindows: string | null
   gamePathLinux: string | null
-  launchCommand: string | null
-  hideOnLaunch: boolean
   closeToTray: boolean
-  autoLaunch: boolean
   addonEnabled: Record<string, boolean>
   /** Whether a Discord pairing token is currently held in the OS keychain —
    *  the actual token never reaches the frontend, only this presence flag. */
@@ -65,7 +62,7 @@ export interface Settings {
    *  errors — see Settings > Sync Logs' "Log everything" checkbox. */
   verboseLogging: boolean
   /** The game SoT Companion is showing. The per-game fields above (game
-   *  paths, launch command, addonEnabled) always hold THIS
+   *  paths, addonEnabled) always hold THIS
    *  game's values; the other game's sit in storedProfiles (Rust:
    *  Settings::switch_client). */
   activeClient: GameClient
@@ -81,7 +78,6 @@ export type GameClient = 'wotlk' | 'forever'
 export interface GameProfile {
   gamePathWindows: string | null
   gamePathLinux: string | null
-  launchCommand: string | null
   addonEnabled: Record<string, boolean>
 }
 
@@ -131,14 +127,6 @@ export interface SyncResult {
 export interface CombinedSyncResult {
   addons: SyncResult
   wtfFiles: SyncResult
-}
-
-export interface LutrisGame {
-  id: number
-  slug: string
-  name: string
-  runner: string
-  launchCommand: string
 }
 
 /** name/level/quality/itemType/itemSubType/equipLocType/equipLocName/icon

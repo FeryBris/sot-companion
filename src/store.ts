@@ -98,10 +98,7 @@ export const store = reactive<Store>({
   settings: {
     gamePathWindows: null,
     gamePathLinux: null,
-    launchCommand: null,
-    hideOnLaunch: true,
     closeToTray: true,
-    autoLaunch: false,
     addonEnabled: {},
     discordSignedIn: false,
     discordUsername: null,

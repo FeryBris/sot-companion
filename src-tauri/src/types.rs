@@ -61,23 +61,12 @@ pub struct Settings {
     pub game_path_windows: Option<String>,
     #[serde(default)]
     pub game_path_linux: Option<String>,
-    /// Overrides how the game is launched (e.g. a Lutris/Bottles/custom Wine
-    /// invocation). "{game_path}" is substituted with the configured game folder.
-    #[serde(default)]
-    pub launch_command: Option<String>,
-    /// If set, the main window is hidden to the system tray (rather than
-    /// left open) once `launch_game` successfully starts the game.
-    /// Defaults to on (see `default_true` and `Settings::default()`'s
-    /// override in settings.rs for brand-new installs).
-    #[serde(default = "default_true")]
-    pub hide_on_launch: bool,
     /// If set, the window's own close (X) button hides it to the tray
     /// instead of quitting the app — see the CloseRequested handler in
-    /// lib.rs. Same default-true treatment as hide_on_launch.
+    /// lib.rs. Defaults to on (see `default_true` and `Settings::default()`'s
+    /// override in settings.rs for brand-new installs).
     #[serde(default = "default_true")]
     pub close_to_tray: bool,
-    #[serde(default)]
-    pub auto_launch: bool,
     /// addon name -> whether the user wants it active. Only stores explicit
     /// overrides; anything absent falls back to its category default
     /// (mandatory: always on, recommended: on, optional: off). This is a
@@ -184,8 +173,6 @@ pub struct GameProfile {
     #[serde(default)]
     pub game_path_linux: Option<String>,
     #[serde(default)]
-    pub launch_command: Option<String>,
-    #[serde(default)]
     pub addon_enabled: std::collections::HashMap<String, bool>,
     /// Each game's site has its own Discord sign-in (keychain.rs), so who is
     /// signed in is per game too.
@@ -221,7 +208,6 @@ impl Settings {
         let current = GameProfile {
             game_path_windows: self.game_path_windows.take(),
             game_path_linux: self.game_path_linux.take(),
-            launch_command: self.launch_command.take(),
             addon_enabled: std::mem::take(&mut self.addon_enabled),
             discord_username: self.discord_username.take(),
             discord_avatar: self.discord_avatar.take(),
@@ -237,7 +223,6 @@ impl Settings {
         let next = self.stored_profiles.remove(&to).unwrap_or_default();
         self.game_path_windows = next.game_path_windows;
         self.game_path_linux = next.game_path_linux;
-        self.launch_command = next.launch_command;
         self.addon_enabled = next.addon_enabled;
         self.discord_username = next.discord_username;
         self.discord_avatar = next.discord_avatar;
@@ -349,20 +334,6 @@ pub struct SyncResult {
     pub skipped: Vec<String>,
     pub removed: Vec<String>,
     pub failed: Vec<(String, String)>,
-}
-
-/// One game from Lutris's own library (native or Flatpak install), with a
-/// ready-to-save launch_command already built for it — the Settings UI
-/// just needs to display `name` and save `launch_command` verbatim, no
-/// native-vs-Flatpak or slug-vs-id logic on the frontend.
-#[derive(Debug, Clone, Serialize)]
-#[serde(rename_all = "camelCase")]
-pub struct LutrisGame {
-    pub id: u64,
-    pub slug: String,
-    pub name: String,
-    pub runner: String,
-    pub launch_command: String,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -713,9 +684,8 @@ mod tests {
         addons.insert("SoTBookie".to_string(), false);
         Settings {
             game_path_windows: Some(r"C:\Games\Warmane".to_string()),
-            launch_command: Some("lutris rungame/wotlk".to_string()),
             addon_enabled: addons,
-            hide_on_launch: true,
+            close_to_tray: true,
             ..Settings::default()
         }
     }
@@ -736,10 +706,9 @@ mod tests {
 
         assert_eq!(s.active_client, GameClient::Forever);
         assert_eq!(s.game_path(), None);
-        assert!(s.launch_command.is_none());
         assert!(s.addon_enabled.is_empty());
         // Shared settings are not per game.
-        assert!(s.hide_on_launch);
+        assert!(s.close_to_tray);
         assert_eq!(
             s.stored_profiles[&GameClient::Wotlk].game_path_windows.as_deref(),
             Some(r"C:\Games\Warmane")
@@ -758,7 +727,6 @@ mod tests {
         s.switch_client(GameClient::Wotlk);
 
         assert_eq!(s.game_path_windows.as_deref(), Some(r"C:\Games\Warmane"));
-        assert_eq!(s.launch_command.as_deref(), Some("lutris rungame/wotlk"));
         assert_eq!(s.addon_enabled.get("SoTBookie"), Some(&false));
         assert!(!s.addon_enabled.contains_key("SoTGuildSync"));
 
