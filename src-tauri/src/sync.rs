@@ -464,6 +464,13 @@ pub fn get_installed_state(app: Option<&AppHandle>, game_path: &str, manifest: &
         }
         let base = location_dir_for(&entry, &addon_dir, &disabled_dir, &deleted_dir);
         let files_present = !entry.files.is_empty() && entry.files.iter().all(|f| base.join(f).exists());
+        // Gone from disk and not on the guild's list (a custom addon the
+        // player removed, an old SoT addon the list dropped): forget it, or
+        // the Addons page lists it for good. A listed addon stays, to be
+        // installed.
+        if !files_present && (entry.kind == "custom" || !manifest_by_name.contains_key(entry.name.as_str())) {
+            continue;
+        }
         let live = if files_present { read_live_toc(base, &entry.files) } else { None };
         let (live_version, live_notes, live_deps) = match live {
             Some((v, n, d)) => (v, n, Some(d)),
