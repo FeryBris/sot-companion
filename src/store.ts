@@ -199,9 +199,20 @@ export function goTo(page: AppPage, syncTab: SyncTab | null = null) {
 }
 
 /** Whether the active game's SoT addon `name` is installed and current. */
+/** The SoT addons' folder names in the active game: Forever's are SoT and
+ *  SoT_Guild (they were SoTCharacterSync and SoTGuildSync, still WotLK's). */
+export function sotAddonNames(): { characters: string; roster: string } {
+  return store.settings.activeClient === 'forever'
+    ? { characters: 'SoT', roster: 'SoT_Guild' }
+    : { characters: 'SoTCharacterSync', roster: 'SoTGuildSync' }
+}
+
+/** An addon by its name in the list or by its folder (sotAddonNames). */
 export function sotAddonStatus(name: string): 'missing' | 'installed' | 'unknown' {
   if (!store.installed) return 'unknown'
-  const entry = store.installed.addons[name]
+  const entry =
+    store.installed.addons[name] ??
+    Object.values(store.installed.addons).find((e) => e.files.includes(name))
   return entry && entry.filesPresent && !entry.disabled && !entry.deleted ? 'installed' : 'missing'
 }
 
@@ -574,7 +585,7 @@ export async function refreshGuildRoster() {
     console.warn('Failed to read guild roster, keeping last known data', e)
     api.logClientEvent('warn', 'read_guild_roster', String(e)).catch(() => {})
     store.guildRosterReadError =
-      "Couldn't read the roster SoTGuildSync saved. It's read again the next time the addon saves."
+      `Couldn't read the roster ${sotAddonNames().roster} saved. It's read again the next time the addon saves.`
   }
 }
 

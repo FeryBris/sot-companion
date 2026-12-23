@@ -12,6 +12,7 @@ import {
   isRosterUploader,
   setAutoUpload,
   supports,
+  sotAddonNames,
 } from '../store';
 import { isWindows } from '../platform';
 import * as api from '../api';
@@ -169,7 +170,7 @@ async function onNotificationsChange(e: Event) {
           :checked="!store.settings.autoUploadCharactersOff"
           @change="setAutoUpload('characters', ($event.target as HTMLInputElement).checked)"
         />
-        Upload my characters when SoTCharacterSync saves them
+        Upload my characters when {{ sotAddonNames().characters }} saves them
       </label>
       <label v-if="isRosterUploader()" class="checkbox-row">
         <input
@@ -177,7 +178,7 @@ async function onNotificationsChange(e: Event) {
           :checked="!store.settings.autoUploadRosterOff"
           @change="setAutoUpload('roster', ($event.target as HTMLInputElement).checked)"
         />
-        Upload the guild roster when SoTGuildSync saves it
+        Upload the guild roster when {{ sotAddonNames().roster }} saves it
       </label>
     </section>
 

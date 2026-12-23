@@ -11,6 +11,7 @@ import {
   sotAddonStatus,
   store,
   supports,
+  sotAddonNames,
 } from '../store';
 import { openCharacterPage } from '../api';
 import type { SyncedCharacter } from '../types';
@@ -82,7 +83,7 @@ const gameName = computed(() => GAME_NAMES[store.settings.activeClient]);
 const accountLegacies = computed(() =>
   store.settings.activeClient === 'forever' ? legacyByAccount(store.guildSyncData) : [],
 );
-const characterAddon = computed(() => sotAddonStatus('SoTCharacterSync'));
+const characterAddon = computed(() => sotAddonStatus(sotAddonNames().characters));
 
 // Re-render "5 min ago" once a minute.
 const now = ref(Date.now());
@@ -165,7 +166,7 @@ function viewCharacterOnWeb(character: SyncedCharacter) {
         <PageHelp title="Home">
           <h3>My Characters</h3>
           <p>
-            The guild characters you've played on this PC, read from the SoTCharacterSync addon.
+            The guild characters you've played on this PC, read from the {{ sotAddonNames().characters }} addon.
             They're uploaded to the guild website on their own whenever they change; the line
             under them says when that last happened. Click a character to open it on the website.
           </p>
@@ -190,13 +191,13 @@ function viewCharacterOnWeb(character: SyncedCharacter) {
       </div>
 
       <div v-else-if="!store.guildSyncData.length && characterAddon === 'missing'" class="empty">
-        <p>The SoTCharacterSync addon isn't installed in your {{ gameName }} folder yet.</p>
+        <p>The {{ sotAddonNames().characters }} addon isn't installed in your {{ gameName }} folder yet.</p>
         <button class="action" @click="goTo('addons')">Install SoT addons</button>
       </div>
 
       <div v-else-if="!store.guildSyncData.length" class="empty">
         <p>
-          No character data yet. Log in to a Stalkers of Time character once with SoTCharacterSync
+          No character data yet. Log in to a Stalkers of Time character once with {{ sotAddonNames().characters }}
           enabled — it appears here when you log out.
         </p>
       </div>

@@ -16,6 +16,7 @@ import {
   syncCharactersNow,
   syncRosterNow,
   withSignIn,
+  sotAddonNames,
 } from '../store';
 import SyncLogsDialog from '../components/SyncLogsDialog.vue';
 import RaidsSync from '../components/sync/RaidsSync.vue';
@@ -33,10 +34,10 @@ import { legacyByAccount } from '../legacy';
 // Characters: for an addon this PC actually has (installed, or data it has
 // already saved).
 const hasCharacterAddon = computed(
-  () => sotAddonStatus('SoTCharacterSync') === 'installed' || store.guildSyncData.length > 0
+  () => sotAddonStatus(sotAddonNames().characters) === 'installed' || store.guildSyncData.length > 0
 );
 const hasLocalRoster = computed(() => (store.guildRoster?.members.length ?? 0) > 0);
-const hasRosterAddon = computed(() => sotAddonStatus('SoTGuildSync') === 'installed' || hasLocalRoster.value);
+const hasRosterAddon = computed(() => sotAddonStatus(sotAddonNames().roster) === 'installed' || hasLocalRoster.value);
 // Guild roster: the council's (the site says who, GET /me). The guild master
 // uploads it; other council members see its state on the site. A PC with a
 // roster saved also gets it, so a guild master the site doesn't know yet
@@ -173,7 +174,7 @@ function isoAgo(iso: string | null | undefined): string {
           of a character. You don't need to do anything; <strong>Sync now</strong> uploads
           straight away.
         </p>
-        <h3>Characters (SoTCharacterSync)</h3>
+        <h3>Characters ({{ sotAddonNames().characters }})</h3>
         <p>
           Every guild character you play on this PC: level, class, rank and gear. The table shows
           what the addon saved last; the status line shows when it last reached the website.
@@ -184,7 +185,7 @@ function isoAgo(iso: string | null | undefined): string {
           and by whom. It's uploaded with your characters; the last column says what the website did
           with the gear. Click a talent count to copy the talent string.
         </p>
-        <h3>Guild roster (SoTGuildSync)</h3>
+        <h3>Guild roster ({{ sotAddonNames().roster }})</h3>
         <p>
           The council's tab. Only the guild master's roster is uploaded - the website accepts it
           from them alone, and knows who that is from their character upload. Other council
@@ -230,8 +231,8 @@ function isoAgo(iso: string | null | undefined): string {
     <!-- Neither sync addon on this PC: nothing to show but the way to get them. -->
     <div v-if="!tab" class="empty">
       <p>
-        No SoT sync addon is installed in your {{ gameName }} folder yet. SoTCharacterSync uploads
-        your characters; the guild master also uses SoTGuildSync for the roster.
+        No SoT sync addon is installed in your {{ gameName }} folder yet. {{ sotAddonNames().characters }} uploads
+        your characters; the guild master also uses {{ sotAddonNames().roster }} for the roster.
       </p>
       <button class="btn accent" @click="goTo('addons')">Install SoT addons</button>
     </div>
@@ -246,7 +247,7 @@ function isoAgo(iso: string | null | undefined): string {
         @click="selectedTab = 'characters'"
       >
         Characters
-        <span class="tab-addon">SoTCharacterSync</span>
+        <span class="tab-addon">{{ sotAddonNames().characters }}</span>
       </button>
       <button
         v-if="hasGearTab"
@@ -268,7 +269,7 @@ function isoAgo(iso: string | null | undefined): string {
         @click="selectedTab = 'roster'"
       >
         Guild roster
-        <span class="tab-addon">SoTGuildSync</span>
+        <span class="tab-addon">{{ sotAddonNames().roster }}</span>
       </button>
       <button
         v-if="hasRaidsTab"
@@ -329,7 +330,7 @@ function isoAgo(iso: string | null | undefined): string {
       </p>
 
       <p v-if="!characters.length" class="empty">
-        No character data yet — log in to a guild character with SoTCharacterSync enabled. Each
+        No character data yet — log in to a guild character with {{ sotAddonNames().characters }} enabled. Each
         character you play on this PC appears here.
       </p>
       <!-- Legacy is per WoW account: one line each, not a column per character. -->
@@ -474,10 +475,10 @@ function isoAgo(iso: string | null | undefined): string {
       <template v-if="isRosterUploader()">
         <div v-if="!hasRosterAddon" class="empty">
           <p>
-            SoTGuildSync isn't installed in your {{ gameName }} folder. It saves the guild roster on
+            {{ sotAddonNames().roster }} isn't installed in your {{ gameName }} folder. It saves the guild roster on
             the guild master's client, and SoT Companion uploads it from there.
           </p>
-          <button class="btn accent" @click="goTo('addons')">Install SoTGuildSync</button>
+          <button class="btn accent" @click="goTo('addons')">Install {{ sotAddonNames().roster }}</button>
         </div>
         <template v-else>
           <div class="status">
@@ -513,7 +514,7 @@ function isoAgo(iso: string | null | undefined): string {
           </p>
 
           <p v-if="!hasLocalRoster" class="empty">
-            No guild roster yet. Log in as the guild master with SoTGuildSync enabled - it saves the
+            No guild roster yet. Log in as the guild master with {{ sotAddonNames().roster }} enabled - it saves the
             roster, and it's uploaded from here.
           </p>
           <dl v-else class="facts">
@@ -566,7 +567,7 @@ function isoAgo(iso: string | null | undefined): string {
           roster; nothing to do here.
         </p>
         <div v-if="!hasRosterAddon" class="row">
-          <button class="btn" @click="goTo('addons')">Install SoTGuildSync</button>
+          <button class="btn" @click="goTo('addons')">Install {{ sotAddonNames().roster }}</button>
         </div>
       </template>
     </div>
