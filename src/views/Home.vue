@@ -23,7 +23,7 @@ import { legacyByAccount } from '../legacy';
 import FetchedAgo from '../components/FetchedAgo.vue';
 import PageHelp from '../components/PageHelp.vue';
 
-// The card's picture, as the website's CharacterArt: the class's talent
+// The card's picture, as the website's CharacterArt: a portrait crop of the class's talent
 // art from the game client behind the race icon (tools/forever-art in the
 // website repo). Bundled, so no network round-trip just to show them.
 const cardModules = import.meta.glob('../assets/cards/*.webp', {
@@ -236,9 +236,8 @@ function viewCharacterOnWeb(character: SyncedCharacter) {
               class="card-portrait"
               :style="cardArt(character).art ? { backgroundImage: `url(${cardArt(character).art})` } : undefined"
             >
-              <img v-if="cardArt(character).face" class="card-face" :src="cardArt(character).face" alt="" />
-              <img v-else class="card-face" :src="classIconSrc(character.class)" alt="" />
             </div>
+            <img v-if="cardArt(character).face" class="card-face" :src="cardArt(character).face" alt="" />
 
             <div class="card-level" title="Level">{{ character.level }}</div>
             <img class="card-class-icon" :src="classIconSrc(character.class)" alt="" />
@@ -383,22 +382,23 @@ function viewCharacterOnWeb(character: SyncedCharacter) {
 .card-portrait {
   position: absolute;
   inset: 0;
-  display: flex;
-  align-items: flex-start;
-  justify-content: center;
-  padding-top: 22%;
   background-color: #14161a;
-  /* The talent art's figure stands right of centre. */
-  background-position: 78% center;
+  /* A portrait crop of the class's talent art: head and upper body. */
+  background-position: center top;
   background-size: cover;
 }
 
+/* The race: a small badge, so it doesn't cover the figure's head; the class
+   icon sits on its corner. */
 .card-face {
-  width: 58%;
-  aspect-ratio: 1;
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  width: 36px;
+  height: 36px;
   border-radius: 50%;
   border: 2px solid var(--class-color, #888);
-  box-shadow: 0 0 14px rgba(0, 0, 0, 0.75);
+  box-shadow: 0 0 8px rgba(0, 0, 0, 0.75);
 }
 
 .card-level {
@@ -420,10 +420,10 @@ function viewCharacterOnWeb(character: SyncedCharacter) {
 
 .card-class-icon {
   position: absolute;
-  top: 6px;
-  left: 6px;
-  width: 24px;
-  height: 24px;
+  top: 30px;
+  left: 30px;
+  width: 18px;
+  height: 18px;
   border-radius: 50%;
   border: 2px solid var(--class-color);
   object-fit: cover;
