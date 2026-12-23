@@ -119,9 +119,9 @@ pub fn run() {
     // pairing exchange never happens, meaning on_open_url never sees it).
     // So this parses argv itself instead of trusting that mechanism.
     .plugin(tauri_plugin_single_instance::init(|app, argv, _cwd| {
-      if let Some(window) = app.get_webview_window("main") {
-        let _ = window.set_focus();
-      }
+      // Opening the app again (Start menu, desktop icon) while it sits in
+      // the tray: show the window, not only focus the hidden one.
+      show_main_window(app);
       if let Some(code) = argv.iter().find_map(|arg| extract_pair_code(arg)) {
         dispatch_pair_code(app, code);
       }
