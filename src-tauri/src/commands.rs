@@ -1452,6 +1452,36 @@ async fn get_my_loot_inner(
     resp.json().await.map_err(|e| e.to_string())
 }
 
+/// The Rules page's mandatory addons, and its WeakAuras with their import
+/// strings for raiders (GET /raider-items), for the Addons page. Raw JSON,
+/// like get_my_loot.
+#[tauri::command]
+pub async fn get_raider_items(
+    app: AppHandle,
+    state: State<'_, AppState>,
+) -> Result<serde_json::Value, String> {
+    let result = get_raider_items_inner(&state).await;
+    crate::debug_log::log_on_err(&app, "get_raider_items", result)
+}
+
+async fn get_raider_items_inner(state: &State<'_, AppState>) -> Result<serde_json::Value, String> {
+    let token = crate::keychain::get_token()
+        .filter(|t| !t.is_empty())
+        .ok_or_else(|| "sign in with Discord first".to_string())?;
+    let url = format!("{}/raider-items", crate::config::api_base_url());
+    let resp = state
+        .http
+        .get(&url)
+        .bearer_auth(token)
+        .headers(crate::config::api_headers())
+        .header("Accept", "application/json")
+        .send()
+        .await
+        .map_err(|e| e.to_string())?;
+    let resp = crate::api_error::ensure_ok(resp, "fetching the raider addons").await?;
+    resp.json().await.map_err(|e| e.to_string())
+}
+
 /// Fetches Home's website overview (GET /home: EPGP standings, latest
 /// awards, next and last raids). Relayed as raw JSON, like get_my_loot -
 /// the frontend is the only reader.

@@ -16,6 +16,7 @@ import AddonRow from '../components/AddonRow.vue'
 import LoadingSpinner from '../components/LoadingSpinner.vue'
 import FetchedAgo from '../components/FetchedAgo.vue'
 import PageHelp from '../components/PageHelp.vue'
+import RaiderItems from '../components/RaiderItems.vue'
 
 // SoT Companion installs and updates only the guild's own SoT addons (the
 // website's list, filtered to SoT* by fetch_manifest). Everything else is the
@@ -161,6 +162,9 @@ async function onDeleteForever(name: string) {
         </div>
       </section>
     </template>
+
+    <!-- The website Rules page's other mandatory addons and, for raiders, its WeakAuras. -->
+    <RaiderItems />
 
     <section v-if="trashedAddons.length" class="group">
       <h2>Trash ({{ trashedAddons.length }})</h2>

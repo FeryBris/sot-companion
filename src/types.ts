@@ -670,3 +670,22 @@ export interface EpgpSyncResult {
   received: number
   created: number
 }
+
+/** One item of the website's Rules page raider part (GET /raider-items). */
+export interface RaiderItem {
+  id: number
+  name: string
+  url: string | null
+  description: string | null
+  /** WeakAuras only. */
+  importString?: string | null
+}
+
+export interface RaiderItems {
+  /** Mandatory addons, from CurseForge: everyone sees them. */
+  addons: RaiderItem[]
+  isRaider: boolean
+  /** Only for raiders (Discord Raider role or a raider rank); empty otherwise. */
+  weakAuras: RaiderItem[]
+  rulesUrl: string
+}

@@ -266,6 +266,7 @@ pub fn run() {
       commands::sync_epgp_to_web,
       commands::set_raid_ignored,
       commands::get_my_loot,
+      commands::get_raider_items,
       commands::get_home_overview,
       commands::refresh_addon_data,
       commands::set_notifications_off,

@@ -16,6 +16,7 @@ import type {
   InstalledState,
   Manifest,
   MyLootResponse,
+  RaiderItems,
   HomeOverview,
   LocalLoot,
   CompanionMe,
@@ -187,6 +188,11 @@ export function syncEpgpToWeb(): Promise<EpgpSyncResult> {
  *  e.g. a pug/alt run HeadCount happened to finalize. */
 export function setRaidIgnored(raidId: string, ignored: boolean): Promise<void> {
   return invoke('set_raid_ignored', { raidId, ignored })
+}
+
+/** The Rules page's mandatory addons, and its WeakAuras for raiders. */
+export function getRaiderItems(): Promise<RaiderItems> {
+  return invoke('get_raider_items')
 }
 
 export function getMyLoot(): Promise<MyLootResponse> {
