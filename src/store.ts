@@ -74,8 +74,6 @@ interface Store {
   /** The site's latest roster upload (GET /me, refreshMe) - what council
    *  members who aren't the guild master see on the Guild roster tab. */
   siteRoster: SiteGuildRoster | null
-  /** The website's role of each of the user's characters (GET /me). */
-  characterRoles: Record<string, string>
   meFetchedAt: number | null
   /** GET /me answered this session. Until it has (an older site, offline),
    *  the roster works as before: a PC with a saved roster uploads it and the
@@ -146,7 +144,6 @@ export const store = reactive<Store>({
   charactersUploadedSnapshot: '',
   rosterUploadedUpdatedAt: 0,
   siteRoster: null,
-  characterRoles: {},
   meFetchedAt: null,
   meKnown: false,
   myLoot: null,
@@ -727,7 +724,6 @@ export function refreshMe(force = false): Promise<void> {
       const me = await api.fetchCompanionMe()
       store.settings = me.settings
       store.siteRoster = me.guildRoster
-      store.characterRoles = Array.isArray(me.characterRoles) || !me.characterRoles ? {} : me.characterRoles
       store.meFetchedAt = Date.now()
       store.meKnown = true
       meFailedAt = 0

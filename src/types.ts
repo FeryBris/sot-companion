@@ -657,9 +657,6 @@ export interface SiteGuildRoster {
 export interface CompanionMe {
   settings: Settings
   guildRoster: SiteGuildRoster | null
-  /** Character name -> Tank, Healer or Damage (the website's role, for the
-   *  card art); `[]` when there are none. */
-  characterRoles: Record<string, string> | unknown[] | null
 }
 
 /** SoT_EPGP's export as SoT Companion found it (get_epgp_export). */
