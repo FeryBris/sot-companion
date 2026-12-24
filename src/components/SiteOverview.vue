@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from "vue";
 import { openSitePage } from "../api";
-import { askToSignIn, goTo, store } from "../store";
+import { askToSignIn, epgpAddonActive, goTo, store } from "../store";
 import type { LootCharacter } from "../types";
 import blankIcon from "../assets/blank.webp";
 
@@ -108,7 +108,8 @@ function onIconError(event: Event) {
           <span class="dim">#{{ row.rank }} of {{ totalStandings }}</span>
         </span>
       </div>
-      <button class="link" @click="goTo('loot')">Standings on this PC →</button>
+      <!-- The local standings are SoT_EPGP's: the council's officers only. -->
+      <button v-if="epgpAddonActive()" class="link" @click="goTo('loot')">Standings on this PC →</button>
     </article>
 
     <!-- Next raids -->

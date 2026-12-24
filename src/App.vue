@@ -17,6 +17,7 @@ import logo from './assets/logo.png';
 import {
   ENABLED_GAMES,
   GAME_NAMES,
+  epgpAddonActive,
   init as initStore,
   logsAddonActive,
   navigation,
@@ -88,7 +89,8 @@ function tabVisible(t: Tab): boolean {
     case 'raids':
       return store.settings.isOfficer && supports('raids');
     case 'loot':
-      return supports('loot');
+      // Forever: only with SoT EPGP (the council's) switched on.
+      return supports('loot') && epgpAddonActive();
     default:
       return true;
   }
@@ -98,7 +100,7 @@ function tabVisible(t: Tab): boolean {
 // game drops unsupported tabs) - fall back to Home instead of leaving the
 // content area blank.
 watch(
-  () => [store.settings.isOfficer, store.settings.activeClient, logsAddonActive()],
+  () => [store.settings.isOfficer, store.settings.activeClient, logsAddonActive(), epgpAddonActive()],
   () => {
     if (!tabVisible(tab.value)) {
       tab.value = 'home';

@@ -922,16 +922,27 @@ export function isAddonWanted(addon: AddonEntry): boolean {
   return addon.category === 'recommended'
 }
 
-/** Forever's Logs tab only makes sense with SoT Logs switched on (it turns
- *  the combat log on); true when it's on, a dev copy, or not known yet (no
- *  manifest, or the guild hasn't published it). WotLK: always. */
-export function logsAddonActive(): boolean {
+/** Whether a Forever SoT addon is switched on on the Addons page (or a dev
+ *  copy); true when not known yet (no manifest, or the guild hasn't
+ *  published it). WotLK: always. */
+function foreverAddonActive(name: string, folder: string): boolean {
   if (store.settings.activeClient !== 'forever') return true
   const addon = store.manifest?.addons.find(
-    (a) => a.name === 'SoT Logs' || !!store.installed?.addons[a.name]?.files.includes('SoT_Logs'),
+    (a) => a.name === name || !!store.installed?.addons[a.name]?.files.includes(folder),
   )
   if (!addon) return true
   return isAddonWanted(addon) || isDevCheckout(addon)
+}
+
+/** The Logs tab only makes sense with SoT Logs on: it turns the combat log on. */
+export function logsAddonActive(): boolean {
+  return foreverAddonActive('SoT Logs', 'SoT_Logs')
+}
+
+/** The Loot tab (standings, history, drops) reads SoT_EPGP's saved data,
+ *  which only the council's officers have: only with SoT EPGP on. */
+export function epgpAddonActive(): boolean {
+  return foreverAddonActive('SoT EPGP', 'SoT_EPGP')
 }
 
 export function setAddonEnabled(name: string, enabled: boolean) {
