@@ -12,6 +12,7 @@ import {
   setAutoUpload,
   sotAddonStatus,
   store,
+  logsAddonActive,
   supports,
   syncCharactersNow,
   syncRosterNow,
@@ -49,7 +50,10 @@ const hasRosterTab = computed(
 );
 // Raids: officers (as the Raids page). Logs: Forever's boss fights.
 const hasRaidsTab = computed(() => store.settings.isOfficer && supports('raids'));
-const hasLogsTab = computed(() => supports('combatLogs') && store.settings.activeClient === 'forever');
+// Only with SoT Logs switched on, like the Logs page itself.
+const hasLogsTab = computed(
+  () => supports('combatLogs') && store.settings.activeClient === 'forever' && logsAddonActive()
+);
 // Gear: other members' gear SoT_Guild (the guild master's) read by inspecting them (Forever).
 const hasGearTab = computed(
   () => store.settings.activeClient === 'forever' && (store.inspectedGear?.members.length ?? 0) > 0

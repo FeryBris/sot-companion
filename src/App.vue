@@ -18,6 +18,7 @@ import {
   ENABLED_GAMES,
   GAME_NAMES,
   init as initStore,
+  logsAddonActive,
   navigation,
   type AppPage,
   refreshStaleSiteData,
@@ -82,7 +83,8 @@ function tabVisible(t: Tab): boolean {
     case 'sync':
       return supports('characterSync');
     case 'logs':
-      return supports('combatLogs');
+      // Forever: only with SoT Logs switched on on the Addons page.
+      return supports('combatLogs') && logsAddonActive();
     case 'raids':
       return store.settings.isOfficer && supports('raids');
     case 'loot':
@@ -96,7 +98,7 @@ function tabVisible(t: Tab): boolean {
 // game drops unsupported tabs) - fall back to Home instead of leaving the
 // content area blank.
 watch(
-  () => [store.settings.isOfficer, store.settings.activeClient],
+  () => [store.settings.isOfficer, store.settings.activeClient, logsAddonActive()],
   () => {
     if (!tabVisible(tab.value)) {
       tab.value = 'home';

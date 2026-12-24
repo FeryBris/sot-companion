@@ -922,6 +922,18 @@ export function isAddonWanted(addon: AddonEntry): boolean {
   return addon.category === 'recommended'
 }
 
+/** Forever's Logs tab only makes sense with SoT Logs switched on (it turns
+ *  the combat log on); true when it's on, a dev copy, or not known yet (no
+ *  manifest, or the guild hasn't published it). WotLK: always. */
+export function logsAddonActive(): boolean {
+  if (store.settings.activeClient !== 'forever') return true
+  const addon = store.manifest?.addons.find(
+    (a) => a.name === 'SoT Logs' || !!store.installed?.addons[a.name]?.files.includes('SoT_Logs'),
+  )
+  if (!addon) return true
+  return isAddonWanted(addon) || isDevCheckout(addon)
+}
+
 export function setAddonEnabled(name: string, enabled: boolean) {
   store.addonEnabled[name] = enabled
 }
